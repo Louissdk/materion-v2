@@ -1,0 +1,69 @@
+IMPORTANT CONTEXT ABOUT THIS DOCUMENT:
+
+This documentation is NOT a simple standalone document.
+
+The content you are about to receive was built across many previous conversations, iterations, architecture discussions, ERP planning sessions, workflow designs, system refinements, database planning discussions, UI/UX improvements, procurement flow definitions, supplier management concepts, and business rule explorations.
+
+This document is essentially the consolidation of:
+
+- multiple previous chats
+
+- multiple ERP architecture iterations
+
+- multiple documentation versions
+
+- fragmented technical notes
+
+- workflow drafts
+
+- implementation ideas
+
+- business rules
+
+- database structures
+
+- UI/UX concepts
+
+- enterprise system planning discussions
+
+Some sections may:
+
+- repeat concepts intentionally
+
+- evolve previous ideas
+
+- contain expanded versions of older concepts
+
+- contain partial refinements of previous workflows
+
+- reference systems explained earlier in other contexts
+
+- contain raw brainstorm ideas later refined elsewhere
+
+This is EXPECTED.
+
+Your task is to interpret the ENTIRE document as a connected ecosystem of ideas originating from many previous architecture and ERP planning sessions.
+
+You must preserve:
+
+- all context
+
+- all relationships
+
+- all implied logic
+
+- all dependencies between systems
+
+- all historical reasoning embedded in the text
+
+The objective is to transform this entire consolidated material into the definitive enterprise documentation version called:
+
+MATERION ERP — MASTER DOCUMENTATION v8.9
+
+This must become the definitive, fully organized, fully normalized, enterprise-grade master documentation for the entire ERP ecosystem.
+
+You are not creating a summary.
+
+You are not simplifying the system.
+
+You are creating the final authoritative master specification for the ERP.You are a senior enterprise software architect, ERP systems analyst, technical writer, database architect, product strategist, and systems documentation specialist.You are going to receive a massive raw documentation file for an ERP system called MATERION. This document contains many mixed ideas, modules, notes, flows, requirements, business rules, drafts, repeated sections, architecture decisions, ERP logic, UI ideas, database concepts, supplier systems, procurement flows, gamification concepts, dashboards, fiscal flows, factory workflows, permissions, notifications, supplier portals, internal requests, historical pricing systems, automation ideas, and technical implementation details.IMPORTANT:You are NOT allowed to simplify the documentation.You are NOT allowed to summarize important information.You are NOT allowed to remove ideas just because they seem repetitive.You are NOT allowed to skip lines or sections.You MUST preserve every important concept, rule, flow, feature, requirement, business logic, architecture decision, permission logic, workflow state, technical detail, and implementation idea.Your task is to completely reorganize, normalize, refine, structure, and professionalize the entire documentation while preserving ALL information and ALL context.CRITICAL INSTRUCTIONS:1. READ EVERYTHING LINE BY LINE- Read every single line carefully.- Do not ignore paragraphs.- Do not skip repeated ideas.- If ideas appear multiple times, consolidate them intelligently instead of deleting them.- Preserve the meaning of every section.2. NEVER LOSE CONTEXT- Preserve all workflows.- Preserve all relationships between systems.- Preserve all dependencies between modules.- Preserve all business logic.- Preserve all ERP lifecycle logic.- Preserve all user permission rules.- Preserve all approval flows.- Preserve all supplier workflows.- Preserve all procurement logic.- Preserve all fiscal/document rules.- Preserve all dashboard requirements.- Preserve all notification systems.- Preserve all automation ideas.- Preserve all historical data concepts.- Preserve ALL architecture decisions.3. DO NOT REDUCE DETAILThe final documentation must become:- MORE detailed- MORE organized- MORE professional- MORE technical- MORE implementation-readyNOT shorter.4. EXPAND WHEN NECESSARYIf some ideas are incomplete but clearly implied:- expand them professionally- connect them to related systems- improve consistency- complete missing architecture logic- improve technical clarityBut NEVER change the original intention.5. CREATE A COMPLETE ENTERPRISE DOCUMENTATION STRUCTUREReorganize everything into a professional ERP documentation architecture.The final document should include sections such as:- Executive Overview- ERP Vision- Product Goals- Core Architecture- System Modules- Procurement System- Supplier Portal- Factory Internal Requests- OCC Management- Purchasing Workflow- Approval Systems- Notification Architecture- Dashboard Systems- User Roles & RBAC- Permissions Matrix- Database Architecture- Supabase/PostgreSQL Structure- Tables- Relationships- Enums- Triggers- RLS Policies- Audit Logs- Immutable History- Real-time Systems- Fiscal Management- Invoice Systems- NF-e / DANFE / Billing- Supplier Historical Pricing- Workflow Lifecycles- Kanban Flows- UI/UX Systems- Mobile Responsiveness- Design Systems- Gamification Systems- Analytics & Reports- Automation Systems- Integration Architecture- Scalability Planning- Security Architecture- Future Expansion Planning- Technical Recommendations- Edge Cases- Error Handling- Notification Flows- Status Systems- API Architecture- File Upload Systems- Historical Migration Systems- Supplier Isolation Logic- Multi-user Collaboration- Realtime Synchronization- Delivery Tracking- Factory Workflow Logic- Production Status Flows- Procurement Assignment Systems - Supplier Comparison Systems- Counter Proposal Systems- Attachment Systems- Document Lifecycle- ERP Data Governance6. CREATE PROFESSIONAL DOCUMENTATION STANDARDSThe final documentation must feel like:- enterprise-grade ERP documentation- internal architecture documentation from a large SaaS company- implementation-ready system specification- technical + business documentation combined7. MAINTAIN FULL TRACEABILITYDo not lose:- statuses- state transitions- lifecycle rules- permission rules- user access logic- relationships between modules- supplier restrictions- buyer responsibilities- employee limitations- workflow conditions- notification triggers- historical logging- approval dependencies8. DATABASE & BACKEND DETAIL LEVELWhenever database concepts appear:- improve the structure- define tables- define columns- define relationships- define indexes- define constraints- define enums- define triggers- define realtime subscriptions- define RBAC/RLS logic- define audit logic- define immutable history rules9. UI/UX DETAIL LEVELWhenever UI systems appear:- improve organization- improve workflows- improve usability- improve mobile responsiveness- improve dashboard interactions- improve navigation consistency- improve status visualization- improve enterprise usability10. DO NOT REMOVE RAW IDEASIf there are:- brainstorms- future ideas- incomplete systems- expansion plans- speculative modulesDo NOT delete them.Instead:- organize them into: - Future Expansion - Planned Features - Experimental Systems - Future Modules - Suggested Improvements11. HANDLE DUPLICATE INFORMATION INTELLIGENTLYIf information repeats:- merge intelligently- unify terminology- preserve all details- remove contradictions- normalize naming conventions- improve consistencyBut NEVER remove unique information.12. CREATE PROFESSIONAL CONSISTENCYStandardize:- naming- statuses- workflows- terminology- technical language- UI labels- role names- module names- database naming conventions13. PRESERVE THE ORIGINAL PRODUCT VISIONThis ERP is intended to become:- a modern industrial ERP- procurement management ecosystem- supplier management platform- internal factory request system- enterprise workflow system- highly visual and modern ERP- scalable SaaS-grade architecturePreserve this vision in every section.14. OUTPUT REQUIREMENTSThe final result must:- remain in Portuguese (pt-BR)- be extremely detailed- contain maximum useful information possible- preserve every relevant idea- preserve every business rule- preserve every workflow- preserve every architecture concept- preserve every implementation detail- be highly organized- be implementation-ready- be enterprise-grade- feel like documentation written by a high-level ERP systems architect team15. MOST IMPORTANT RULEDO NOT LOSE ANYTHING IMPORTANT.If uncertain whether something is important:KEEP IT.The priority is:MAXIMUM CONTEXT PRESERVATION + MAXIMUM ORGANIZATION + MAXIMUM DETAIL.Return the fully reorganized, normalized, expanded, professional ERP documentation in Portuguese, with all systems connected coherently and all information preserved.
