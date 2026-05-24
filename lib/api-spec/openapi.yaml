@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MATERION ERP API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: dashboard
+  - name: occs
+  - name: templates
+  - name: fornecedores
+  - name: materiais
+  - name: almoxarifado
+  - name: movimentacao
+  - name: consumo
+  - name: alertas
+  - name: orcamentos
+  - name: pedidos
+  - name: portal
+  - name: financeiro
+  - name: usuarios
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +37,3163 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login interno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Token JWT retornado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Credenciais inválidas
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Dados do usuário logado
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Usuário atual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+
+  # ─── DASHBOARD ───
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: KPIs e alertas do dashboard
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardData"
+
+  # ─── USUÁRIOS ───
+  /usuarios:
+    get:
+      operationId: getUsuarios
+      tags: [usuarios]
+      summary: Listar usuários
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista de usuários
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Usuario"
+    post:
+      operationId: createUsuario
+      tags: [usuarios]
+      summary: Criar usuário
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsuarioInput"
+      responses:
+        "201":
+          description: Usuário criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+
+  /usuarios/{id}:
+    get:
+      operationId: getUsuario
+      tags: [usuarios]
+      summary: Buscar usuário por ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+    patch:
+      operationId: updateUsuario
+      tags: [usuarios]
+      summary: Atualizar usuário
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsuarioUpdate"
+      responses:
+        "200":
+          description: Usuário atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+    delete:
+      operationId: deleteUsuario
+      tags: [usuarios]
+      summary: Remover usuário
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  # ─── OCCs ───
+  /occs:
+    get:
+      operationId: getOccs
+      tags: [occs]
+      summary: Listar OCCs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: fornecedor_id
+          in: query
+          schema:
+            type: integer
+        - name: prioridade
+          in: query
+          schema:
+            type: string
+        - name: atrasada
+          in: query
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de OCCs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccListResponse"
+    post:
+      operationId: createOcc
+      tags: [occs]
+      summary: Criar OCC
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OccInput"
+      responses:
+        "201":
+          description: OCC criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Occ"
+
+  /occs/{id}:
+    get:
+      operationId: getOcc
+      tags: [occs]
+      summary: Buscar OCC por ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OCC com itens e timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccDetail"
+    patch:
+      operationId: updateOcc
+      tags: [occs]
+      summary: Atualizar OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OccUpdate"
+      responses:
+        "200":
+          description: OCC atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Occ"
+    delete:
+      operationId: deleteOcc
+      tags: [occs]
+      summary: Excluir OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /occs/{id}/status:
+    patch:
+      operationId: updateOccStatus
+      tags: [occs]
+      summary: Atualizar status da OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OccStatusUpdate"
+      responses:
+        "200":
+          description: Status atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Occ"
+
+  /occs/{id}/itens:
+    get:
+      operationId: getOccItens
+      tags: [occs]
+      summary: Listar itens da OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Itens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccItem"
+    post:
+      operationId: addOccItem
+      tags: [occs]
+      summary: Adicionar item à OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OccItemInput"
+      responses:
+        "201":
+          description: Item adicionado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccItem"
+
+  /occs/{id}/timeline:
+    get:
+      operationId: getOccTimeline
+      tags: [occs]
+      summary: Timeline da OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Timeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccTimelineEntry"
+
+  /occs/{id}/pagamentos:
+    get:
+      operationId: getOccPagamentos
+      tags: [occs]
+      summary: Pagamentos da OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pagamentos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccPagamento"
+    post:
+      operationId: addOccPagamento
+      tags: [occs]
+      summary: Adicionar pagamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OccPagamentoInput"
+      responses:
+        "201":
+          description: Pagamento adicionado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccPagamento"
+
+  /occs/{id}/duplicate:
+    post:
+      operationId: duplicateOcc
+      tags: [occs]
+      summary: Duplicar OCC
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: OCC duplicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Occ"
+
+  # ─── TEMPLATES ───
+  /templates:
+    get:
+      operationId: getTemplates
+      tags: [templates]
+      summary: Listar templates
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Template"
+    post:
+      operationId: createTemplate
+      tags: [templates]
+      summary: Criar template
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateInput"
+      responses:
+        "201":
+          description: Template criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+
+  /templates/{id}:
+    get:
+      operationId: getTemplate
+      tags: [templates]
+      summary: Buscar template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+    patch:
+      operationId: updateTemplate
+      tags: [templates]
+      summary: Atualizar template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateUpdate"
+      responses:
+        "200":
+          description: Template atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+    delete:
+      operationId: deleteTemplate
+      tags: [templates]
+      summary: Excluir template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /templates/{id}/favorite:
+    patch:
+      operationId: toggleTemplateFavorite
+      tags: [templates]
+      summary: Toggle favorito
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Template atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+
+  # ─── FORNECEDORES ───
+  /fornecedores:
+    get:
+      operationId: getFornecedores
+      tags: [fornecedores]
+      summary: Listar fornecedores
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ativo
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista de fornecedores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Fornecedor"
+    post:
+      operationId: createFornecedor
+      tags: [fornecedores]
+      summary: Criar fornecedor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FornecedorInput"
+      responses:
+        "201":
+          description: Fornecedor criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fornecedor"
+
+  /fornecedores/{id}:
+    get:
+      operationId: getFornecedor
+      tags: [fornecedores]
+      summary: Buscar fornecedor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fornecedor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fornecedor"
+    patch:
+      operationId: updateFornecedor
+      tags: [fornecedores]
+      summary: Atualizar fornecedor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FornecedorUpdate"
+      responses:
+        "200":
+          description: Fornecedor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fornecedor"
+    delete:
+      operationId: deleteFornecedor
+      tags: [fornecedores]
+      summary: Excluir fornecedor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /fornecedores/{id}/stats:
+    get:
+      operationId: getFornecedorStats
+      tags: [fornecedores]
+      summary: Estatísticas do fornecedor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FornecedorStats"
+
+  /cnpj/{cnpj}:
+    get:
+      operationId: lookupCnpj
+      tags: [fornecedores]
+      summary: Buscar dados de CNPJ (BrasilAPI)
+      parameters:
+        - name: cnpj
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dados do CNPJ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CnpjData"
+
+  # ─── MATERIAIS ───
+  /materiais:
+    get:
+      operationId: getMateriais
+      tags: [materiais]
+      summary: Listar materiais
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ativo
+          in: query
+          schema:
+            type: boolean
+        - name: categoria
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: estoque_critico
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Lista de materiais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Material"
+    post:
+      operationId: createMaterial
+      tags: [materiais]
+      summary: Criar material
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialInput"
+      responses:
+        "201":
+          description: Material criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+
+  /materiais/{id}:
+    get:
+      operationId: getMaterial
+      tags: [materiais]
+      summary: Buscar material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Material com fornecedores e histórico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialDetail"
+    patch:
+      operationId: updateMaterial
+      tags: [materiais]
+      summary: Atualizar material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialUpdate"
+      responses:
+        "200":
+          description: Material atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Material"
+    delete:
+      operationId: deleteMaterial
+      tags: [materiais]
+      summary: Excluir material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /materiais/{id}/fornecedores:
+    get:
+      operationId: getMaterialFornecedores
+      tags: [materiais]
+      summary: Fornecedores do material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fornecedores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaterialFornecedor"
+    post:
+      operationId: addMaterialFornecedor
+      tags: [materiais]
+      summary: Vincular fornecedor ao material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialFornecedorInput"
+      responses:
+        "201":
+          description: Vínculo criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialFornecedor"
+
+  /materiais/{id}/preco-historico:
+    get:
+      operationId: getMaterialPrecoHistorico
+      tags: [materiais]
+      summary: Histórico de preços do material
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Histórico
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PrecoHistorico"
+
+  # ─── ALMOXARIFADO ───
+  /almoxarifado/setores:
+    get:
+      operationId: getSetores
+      tags: [almoxarifado]
+      summary: Listar setores do almoxarifado
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Setores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Setor"
+    post:
+      operationId: createSetor
+      tags: [almoxarifado]
+      summary: Criar setor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetorInput"
+      responses:
+        "201":
+          description: Setor criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Setor"
+
+  /almoxarifado/setores/{id}:
+    get:
+      operationId: getSetor
+      tags: [almoxarifado]
+      summary: Detalhe do setor com estoque
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Setor com estoque
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetorDetail"
+    patch:
+      operationId: updateSetor
+      tags: [almoxarifado]
+      summary: Atualizar setor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetorUpdate"
+      responses:
+        "200":
+          description: Setor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Setor"
+
+  /almoxarifado/estoque-resumo:
+    get:
+      operationId: getEstoqueResumo
+      tags: [almoxarifado]
+      summary: Resumo do estoque por setor
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Resumo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstoqueResumo"
+
+  # ─── MOVIMENTAÇÃO ───
+  /movimentacao:
+    get:
+      operationId: getMovimentacoes
+      tags: [movimentacao]
+      summary: Listar movimentações
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: material_id
+          in: query
+          schema:
+            type: integer
+        - name: setor_id
+          in: query
+          schema:
+            type: integer
+        - name: tipo
+          in: query
+          schema:
+            type: string
+        - name: de
+          in: query
+          schema:
+            type: string
+        - name: ate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Movimentações
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movimentacao"
+    post:
+      operationId: createMovimentacao
+      tags: [movimentacao]
+      summary: Registrar movimentação manual
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovimentacaoInput"
+      responses:
+        "201":
+          description: Movimentação registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movimentacao"
+
+  # ─── CONSUMO PROGRAMADO ───
+  /consumo-programado:
+    get:
+      operationId: getConsumoProgramado
+      tags: [consumo]
+      summary: Listar consumos programados
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Consumos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsumoProgramado"
+    post:
+      operationId: createConsumoProgramado
+      tags: [consumo]
+      summary: Criar consumo programado
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumoProgramadoInput"
+      responses:
+        "201":
+          description: Consumo criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumoProgramado"
+
+  /consumo-programado/{id}:
+    patch:
+      operationId: updateConsumoProgramado
+      tags: [consumo]
+      summary: Atualizar consumo programado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumoProgramadoUpdate"
+      responses:
+        "200":
+          description: Consumo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumoProgramado"
+    delete:
+      operationId: deleteConsumoProgramado
+      tags: [consumo]
+      summary: Excluir consumo programado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /consumo-programado/{id}/executar:
+    post:
+      operationId: executarConsumoProgramado
+      tags: [consumo]
+      summary: Executar consumo agora
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Executado
+
+  # ─── ALERTAS ───
+  /alertas-estoque:
+    get:
+      operationId: getAlertasEstoque
+      tags: [alertas]
+      summary: Listar alertas de estoque
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Alertas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertaEstoque"
+    post:
+      operationId: createAlertaEstoque
+      tags: [alertas]
+      summary: Criar alerta de estoque
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertaEstoqueInput"
+      responses:
+        "201":
+          description: Alerta criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertaEstoque"
+
+  /alertas-estoque/{id}/dispensar:
+    patch:
+      operationId: dispensarAlertaEstoque
+      tags: [alertas]
+      summary: Dispensar alerta
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alerta dispensado
+
+  # ─── ORÇAMENTOS ───
+  /orcamentos:
+    get:
+      operationId: getOrcamentos
+      tags: [orcamentos]
+      summary: Listar orçamentos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: fornecedor_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Orçamentos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Orcamento"
+    post:
+      operationId: createOrcamento
+      tags: [orcamentos]
+      summary: Criar orçamento
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrcamentoInput"
+      responses:
+        "201":
+          description: Orçamento criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Orcamento"
+
+  /orcamentos/{id}:
+    get:
+      operationId: getOrcamento
+      tags: [orcamentos]
+      summary: Buscar orçamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Orçamento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrcamentoDetail"
+    patch:
+      operationId: updateOrcamento
+      tags: [orcamentos]
+      summary: Atualizar orçamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrcamentoUpdate"
+      responses:
+        "200":
+          description: Orçamento atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Orcamento"
+    delete:
+      operationId: deleteOrcamento
+      tags: [orcamentos]
+      summary: Excluir orçamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+
+  /orcamentos/{id}/gerar-occ:
+    post:
+      operationId: gerarOccFromOrcamento
+      tags: [orcamentos]
+      summary: Gerar OCC a partir do orçamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: OCC gerada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GerarOccResponse"
+
+  # ─── PEDIDOS DA FÁBRICA ───
+  /pedidos-fabrica:
+    get:
+      operationId: getPedidosFabrica
+      tags: [pedidos]
+      summary: Listar pedidos da fábrica
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: prioridade
+          in: query
+          schema:
+            type: string
+        - name: setor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PedidoFabrica"
+    post:
+      operationId: createPedidoFabrica
+      tags: [pedidos]
+      summary: Criar pedido da fábrica
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoFabricaInput"
+      responses:
+        "201":
+          description: Pedido criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoFabrica"
+
+  /pedidos-fabrica/{id}:
+    get:
+      operationId: getPedidoFabrica
+      tags: [pedidos]
+      summary: Buscar pedido da fábrica
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoFabricaDetail"
+    patch:
+      operationId: updatePedidoFabrica
+      tags: [pedidos]
+      summary: Atualizar pedido
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoFabricaUpdate"
+      responses:
+        "200":
+          description: Pedido atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoFabrica"
+
+  /pedidos-fabrica/{id}/status:
+    patch:
+      operationId: updatePedidoFabricaStatus
+      tags: [pedidos]
+      summary: Atualizar status do pedido
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoStatusUpdate"
+      responses:
+        "200":
+          description: Status atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoFabrica"
+
+  # ─── PORTAL DE SUPRIMENTOS ───
+  /portal:
+    get:
+      operationId: getPortais
+      tags: [portal]
+      summary: Listar portais de suprimentos
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Portais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Portal"
+    post:
+      operationId: createPortal
+      tags: [portal]
+      summary: Criar portal de suprimentos
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalInput"
+      responses:
+        "201":
+          description: Portal criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portal"
+
+  /portal/{id}:
+    get:
+      operationId: getPortal
+      tags: [portal]
+      summary: Detalhe do portal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Portal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalDetail"
+    patch:
+      operationId: updatePortal
+      tags: [portal]
+      summary: Atualizar portal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalUpdate"
+      responses:
+        "200":
+          description: Portal atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portal"
+
+  /portal/{id}/aprovar:
+    patch:
+      operationId: aprovarPortal
+      tags: [portal]
+      summary: Aprovar portal internamente
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalAprovarInput"
+      responses:
+        "200":
+          description: Portal aprovado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portal"
+
+  /portal/{id}/enviar:
+    patch:
+      operationId: enviarPortal
+      tags: [portal]
+      summary: Enviar portal ao fornecedor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Portal enviado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portal"
+
+  /portal/publico/{token}:
+    get:
+      operationId: getPortalPublico
+      tags: [portal]
+      summary: Acesso público ao portal pelo token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Portal público
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalPublico"
+
+  /portal/publico/{token}/responder:
+    post:
+      operationId: responderPortalPublico
+      tags: [portal]
+      summary: Fornecedor responde ao portal
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalRespostaInput"
+      responses:
+        "200":
+          description: Resposta registrada
+
+  # ─── FINANCEIRO ───
+  /financeiro/calendario:
+    get:
+      operationId: getCalendarioFinanceiro
+      tags: [financeiro]
+      summary: Calendário de pagamentos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: mes
+          in: query
+          schema:
+            type: integer
+        - name: ano
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pagamentos do período
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccPagamento"
+
+  /financeiro/projecoes:
+    get:
+      operationId: getProjecoesFinanceiras
+      tags: [financeiro]
+      summary: Projeções financeiras anuais
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ano
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Projeções
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjecoesFinanceiras"
+
+  /financeiro/gastos-mes:
+    get:
+      operationId: getGastosPorMes
+      tags: [financeiro]
+      summary: Gastos por mês
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ano
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Gastos mensais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GastoMes"
+
+  /occ-pagamentos/{id}:
+    patch:
+      operationId: updatePagamento
+      tags: [financeiro]
+      summary: Atualizar pagamento
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PagamentoUpdate"
+      responses:
+        "200":
+          description: Pagamento atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OccPagamento"
+
+# ═══════════════════════════════════════════════
+# COMPONENTS
+# ═══════════════════════════════════════════════
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── AUTH ───
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/Usuario"
+
+    # ─── USUARIO ───
+    Usuario:
+      type: object
+      required: [id, nome, username, perfil, ativo]
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        username:
+          type: string
+        perfil:
+          type: string
+          enum: [Admin, Comprador, Gerente, Almoxarife, Producao, Visualizador]
+        ativo:
+          type: boolean
+        ultimo_login:
+          type: ["string", "null"]
+        created_at:
+          type: string
+
+    UsuarioInput:
+      type: object
+      required: [nome, username, senha, perfil]
+      properties:
+        nome:
+          type: string
+        username:
+          type: string
+        senha:
+          type: string
+        perfil:
+          type: string
+
+    UsuarioUpdate:
+      type: object
+      properties:
+        nome:
+          type: string
+        username:
+          type: string
+        senha:
+          type: string
+        perfil:
+          type: string
+        ativo:
+          type: boolean
+
+    # ─── DASHBOARD ───
+    DashboardData:
+      type: object
+      required: [kpis, alertas, occs_por_status, gastos_recentes]
+      properties:
+        kpis:
+          $ref: "#/components/schemas/DashboardKpis"
+        alertas:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertaDashboard"
+        occs_por_status:
+          type: array
+          items:
+            $ref: "#/components/schemas/OccPorStatus"
+        gastos_recentes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GastoMes"
+        materiais_criticos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Material"
+        pagamentos_proximos:
+          type: array
+          items:
+            $ref: "#/components/schemas/OccPagamento"
+
+    DashboardKpis:
+      type: object
+      required: [total_occs, occs_abertas, occs_atrasadas, total_fornecedores, materiais_em_alerta, pagamentos_vencendo]
+      properties:
+        total_occs:
+          type: integer
+        occs_abertas:
+          type: integer
+        occs_atrasadas:
+          type: integer
+        total_fornecedores:
+          type: integer
+        materiais_em_alerta:
+          type: integer
+        pagamentos_vencendo:
+          type: integer
+        valor_total_em_aberto:
+          type: number
+        pedidos_pendentes:
+          type: integer
+
+    AlertaDashboard:
+      type: object
+      required: [id, tipo, mensagem, nivel]
+      properties:
+        id:
+          type: string
+        tipo:
+          type: string
+        mensagem:
+          type: string
+        nivel:
+          type: string
+          enum: [info, warning, critical]
+        material_id:
+          type: ["integer", "null"]
+        occ_id:
+          type: ["integer", "null"]
+
+    OccPorStatus:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    # ─── OCC ───
+    Occ:
+      type: object
+      required: [id, numero, fornecedor_id, status, prioridade, total_valor, atrasada, created_at]
+      properties:
+        id:
+          type: integer
+        numero:
+          type: string
+        fornecedor_id:
+          type: integer
+        fornecedor_nome:
+          type: string
+        status:
+          type: string
+          enum: [Rascunho, Enviada, "Em Negociação", Respondida, Aprovada, Comprada, "Em Produção", "Em Rota", Recebida, Finalizada]
+        prioridade:
+          type: string
+          enum: [Baixa, Normal, Alta, Urgente]
+        data_entrega:
+          type: ["string", "null"]
+        data_envio:
+          type: ["string", "null"]
+        data_recebimento:
+          type: ["string", "null"]
+        atrasada:
+          type: boolean
+        observacoes:
+          type: ["string", "null"]
+        total_valor:
+          type: number
+        template_id:
+          type: ["integer", "null"]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    OccDetail:
+      allOf:
+        - $ref: "#/components/schemas/Occ"
+        - type: object
+          properties:
+            itens:
+              type: array
+              items:
+                $ref: "#/components/schemas/OccItem"
+            timeline:
+              type: array
+              items:
+                $ref: "#/components/schemas/OccTimelineEntry"
+            pagamentos:
+              type: array
+              items:
+                $ref: "#/components/schemas/OccPagamento"
+            fornecedor:
+              $ref: "#/components/schemas/Fornecedor"
+
+    OccListResponse:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Occ"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    OccInput:
+      type: object
+      required: [fornecedor_id, prioridade]
+      properties:
+        fornecedor_id:
+          type: integer
+        prioridade:
+          type: string
+        data_entrega:
+          type: string
+        observacoes:
+          type: string
+        template_id:
+          type: integer
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/OccItemInput"
+
+    OccUpdate:
+      type: object
+      properties:
+        fornecedor_id:
+          type: integer
+        prioridade:
+          type: string
+        data_entrega:
+          type: string
+        observacoes:
+          type: string
+
+    OccStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+        comentario:
+          type: string
+
+    OccItem:
+      type: object
+      required: [id, occ_id, material_id, codv2, nome_material, quantidade, preco_unitario, unidade, subtotal]
+      properties:
+        id:
+          type: integer
+        occ_id:
+          type: integer
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        nome_material:
+          type: string
+        quantidade:
+          type: number
+        quantidade_recebida:
+          type: ["number", "null"]
+        preco_unitario:
+          type: number
+        unidade:
+          type: string
+        subtotal:
+          type: number
+
+    OccItemInput:
+      type: object
+      required: [material_id, quantidade, unidade]
+      properties:
+        material_id:
+          type: integer
+        quantidade:
+          type: number
+        preco_unitario:
+          type: number
+        unidade:
+          type: string
+
+    OccTimelineEntry:
+      type: object
+      required: [id, occ_id, status_novo, usuario_nome, created_at]
+      properties:
+        id:
+          type: integer
+        occ_id:
+          type: integer
+        status_anterior:
+          type: ["string", "null"]
+        status_novo:
+          type: string
+        comentario:
+          type: ["string", "null"]
+        usuario_nome:
+          type: string
+        created_at:
+          type: string
+
+    OccPagamento:
+      type: object
+      required: [id, occ_id, descricao, valor, data_vencimento, status]
+      properties:
+        id:
+          type: integer
+        occ_id:
+          type: integer
+        descricao:
+          type: string
+        valor:
+          type: number
+        data_vencimento:
+          type: string
+        data_pagamento:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [Pendente, Pago, Atrasado, Cancelado]
+        forma_pagamento:
+          type: ["string", "null"]
+        observacoes:
+          type: ["string", "null"]
+        occ_numero:
+          type: ["string", "null"]
+        fornecedor_nome:
+          type: ["string", "null"]
+
+    OccPagamentoInput:
+      type: object
+      required: [descricao, valor, data_vencimento]
+      properties:
+        descricao:
+          type: string
+        valor:
+          type: number
+        data_vencimento:
+          type: string
+        forma_pagamento:
+          type: string
+        observacoes:
+          type: string
+
+    PagamentoUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        data_pagamento:
+          type: string
+        observacoes:
+          type: string
+        forma_pagamento:
+          type: string
+
+    # ─── TEMPLATE ───
+    Template:
+      type: object
+      required: [id, nome, tipo, favorito, contagem_uso, itens, created_at]
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        descricao:
+          type: ["string", "null"]
+        tipo:
+          type: string
+          enum: [Recorrente, Urgente, Padrão, Personalizado]
+        favorito:
+          type: boolean
+        contagem_uso:
+          type: integer
+        fornecedor_id:
+          type: ["integer", "null"]
+        fornecedor_nome:
+          type: ["string", "null"]
+        itens:
+          type: array
+          items:
+            type: object
+        created_at:
+          type: string
+
+    TemplateInput:
+      type: object
+      required: [nome, tipo]
+      properties:
+        nome:
+          type: string
+        descricao:
+          type: string
+        tipo:
+          type: string
+        fornecedor_id:
+          type: integer
+        itens:
+          type: array
+          items:
+            type: object
+
+    TemplateUpdate:
+      type: object
+      properties:
+        nome:
+          type: string
+        descricao:
+          type: string
+        tipo:
+          type: string
+        fornecedor_id:
+          type: integer
+        itens:
+          type: array
+          items:
+            type: object
+
+    # ─── FORNECEDOR ───
+    Fornecedor:
+      type: object
+      required: [id, razao_social, cnpj, ativo, created_at]
+      properties:
+        id:
+          type: integer
+        razao_social:
+          type: string
+        nome_fantasia:
+          type: ["string", "null"]
+        cnpj:
+          type: string
+        email:
+          type: ["string", "null"]
+        telefone:
+          type: ["string", "null"]
+        whatsapp:
+          type: ["string", "null"]
+        endereco:
+          type: ["string", "null"]
+        cidade:
+          type: ["string", "null"]
+        estado:
+          type: ["string", "null"]
+        cep:
+          type: ["string", "null"]
+        situacao_receita:
+          type: ["string", "null"]
+        observacoes:
+          type: ["string", "null"]
+        ativo:
+          type: boolean
+        created_at:
+          type: string
+
+    FornecedorInput:
+      type: object
+      required: [razao_social, cnpj]
+      properties:
+        razao_social:
+          type: string
+        nome_fantasia:
+          type: string
+        cnpj:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        whatsapp:
+          type: string
+        endereco:
+          type: string
+        numero:
+          type: string
+        complemento:
+          type: string
+        bairro:
+          type: string
+        cidade:
+          type: string
+        estado:
+          type: string
+        cep:
+          type: string
+        situacao_receita:
+          type: string
+        observacoes:
+          type: string
+
+    FornecedorUpdate:
+      type: object
+      properties:
+        razao_social:
+          type: string
+        nome_fantasia:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        whatsapp:
+          type: string
+        endereco:
+          type: string
+        cidade:
+          type: string
+        estado:
+          type: string
+        cep:
+          type: string
+        observacoes:
+          type: string
+        ativo:
+          type: boolean
+
+    FornecedorStats:
+      type: object
+      required: [total_occs, occs_finalizadas, valor_total_comprado, ultimo_pedido]
+      properties:
+        total_occs:
+          type: integer
+        occs_finalizadas:
+          type: integer
+        valor_total_comprado:
+          type: number
+        ultimo_pedido:
+          type: ["string", "null"]
+        prazo_medio_entrega:
+          type: ["number", "null"]
+
+    CnpjData:
+      type: object
+      properties:
+        razao_social:
+          type: string
+        nome_fantasia:
+          type: string
+        cnpj:
+          type: string
+        email:
+          type: ["string", "null"]
+        telefone:
+          type: ["string", "null"]
+        logradouro:
+          type: ["string", "null"]
+        numero:
+          type: ["string", "null"]
+        bairro:
+          type: ["string", "null"]
+        municipio:
+          type: ["string", "null"]
+        uf:
+          type: ["string", "null"]
+        cep:
+          type: ["string", "null"]
+        situacao:
+          type: ["string", "null"]
+
+    # ─── MATERIAL ───
+    Material:
+      type: object
+      required: [id, codv2, nome, unidade, estoque_atual, estoque_minimo, ativo]
+      properties:
+        id:
+          type: integer
+        codv2:
+          type: string
+        nome:
+          type: string
+        descricao:
+          type: ["string", "null"]
+        categoria:
+          type: ["string", "null"]
+        unidade:
+          type: string
+        estoque_atual:
+          type: number
+        estoque_minimo:
+          type: number
+        estoque_projetado:
+          type: ["number", "null"]
+        setor_id:
+          type: ["integer", "null"]
+        setor_nome:
+          type: ["string", "null"]
+        localizacao_setor:
+          type: ["string", "null"]
+        ativo:
+          type: boolean
+        estoque_critico:
+          type: boolean
+        created_at:
+          type: string
+
+    MaterialDetail:
+      allOf:
+        - $ref: "#/components/schemas/Material"
+        - type: object
+          properties:
+            fornecedores:
+              type: array
+              items:
+                $ref: "#/components/schemas/MaterialFornecedor"
+            preco_historico:
+              type: array
+              items:
+                $ref: "#/components/schemas/PrecoHistorico"
+            movimentacoes_recentes:
+              type: array
+              items:
+                $ref: "#/components/schemas/Movimentacao"
+
+    MaterialInput:
+      type: object
+      required: [codv2, nome, unidade]
+      properties:
+        codv2:
+          type: string
+        nome:
+          type: string
+        descricao:
+          type: string
+        categoria:
+          type: string
+        unidade:
+          type: string
+        estoque_minimo:
+          type: number
+        setor_id:
+          type: integer
+        localizacao_setor:
+          type: string
+
+    MaterialUpdate:
+      type: object
+      properties:
+        nome:
+          type: string
+        descricao:
+          type: string
+        categoria:
+          type: string
+        unidade:
+          type: string
+        estoque_minimo:
+          type: number
+        setor_id:
+          type: integer
+        localizacao_setor:
+          type: string
+        ativo:
+          type: boolean
+
+    MaterialFornecedor:
+      type: object
+      required: [id, material_id, fornecedor_id]
+      properties:
+        id:
+          type: integer
+        material_id:
+          type: integer
+        fornecedor_id:
+          type: integer
+        fornecedor_nome:
+          type: string
+        preco_unitario:
+          type: ["number", "null"]
+        prazo_medio_dias:
+          type: ["integer", "null"]
+        unidade:
+          type: ["string", "null"]
+        quantidade_minima:
+          type: ["number", "null"]
+        observacoes:
+          type: ["string", "null"]
+        updated_at:
+          type: string
+
+    MaterialFornecedorInput:
+      type: object
+      required: [fornecedor_id]
+      properties:
+        fornecedor_id:
+          type: integer
+        preco_unitario:
+          type: number
+        prazo_medio_dias:
+          type: integer
+        unidade:
+          type: string
+        quantidade_minima:
+          type: number
+        observacoes:
+          type: string
+
+    PrecoHistorico:
+      type: object
+      required: [id, material_id, codv2, fornecedor_id, preco, created_at]
+      properties:
+        id:
+          type: integer
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        fornecedor_id:
+          type: integer
+        fornecedor_nome:
+          type: string
+        occ_id:
+          type: ["integer", "null"]
+        preco:
+          type: number
+        quantidade:
+          type: ["number", "null"]
+        variacao:
+          type: ["number", "null"]
+        created_at:
+          type: string
+
+    # ─── ALMOXARIFADO ───
+    Setor:
+      type: object
+      required: [id, nome, codigo, ativo, created_at]
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        codigo:
+          type: string
+        responsavel:
+          type: ["string", "null"]
+        localizacao:
+          type: ["string", "null"]
+        observacoes:
+          type: ["string", "null"]
+        ativo:
+          type: boolean
+        total_itens:
+          type: integer
+        valor_total:
+          type: number
+        created_at:
+          type: string
+
+    SetorDetail:
+      allOf:
+        - $ref: "#/components/schemas/Setor"
+        - type: object
+          properties:
+            estoque:
+              type: array
+              items:
+                $ref: "#/components/schemas/EstoqueSetor"
+
+    SetorInput:
+      type: object
+      required: [nome, codigo]
+      properties:
+        nome:
+          type: string
+        codigo:
+          type: string
+        responsavel:
+          type: string
+        localizacao:
+          type: string
+        observacoes:
+          type: string
+
+    SetorUpdate:
+      type: object
+      properties:
+        nome:
+          type: string
+        responsavel:
+          type: string
+        localizacao:
+          type: string
+        observacoes:
+          type: string
+        ativo:
+          type: boolean
+
+    EstoqueSetor:
+      type: object
+      required: [id, material_id, setor_id, quantidade]
+      properties:
+        id:
+          type: integer
+        material_id:
+          type: integer
+        material_nome:
+          type: string
+        codv2:
+          type: string
+        setor_id:
+          type: integer
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        localizacao:
+          type: ["string", "null"]
+
+    EstoqueResumo:
+      type: object
+      required: [total_itens, total_setores, materiais_criticos, valor_total]
+      properties:
+        total_itens:
+          type: integer
+        total_setores:
+          type: integer
+        materiais_criticos:
+          type: integer
+        valor_total:
+          type: number
+        por_setor:
+          type: array
+          items:
+            type: object
+
+    # ─── MOVIMENTAÇÃO ───
+    Movimentacao:
+      type: object
+      required: [id, tipo, material_id, codv2, quantidade, unidade, created_at]
+      properties:
+        id:
+          type: integer
+        tipo:
+          type: string
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        material_nome:
+          type: string
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        setor_origem_id:
+          type: ["integer", "null"]
+        setor_origem_nome:
+          type: ["string", "null"]
+        setor_destino_id:
+          type: ["integer", "null"]
+        setor_destino_nome:
+          type: ["string", "null"]
+        occ_id:
+          type: ["integer", "null"]
+        justificativa:
+          type: ["string", "null"]
+        usuario_nome:
+          type: ["string", "null"]
+        created_at:
+          type: string
+
+    MovimentacaoInput:
+      type: object
+      required: [tipo, material_id, quantidade, unidade]
+      properties:
+        tipo:
+          type: string
+        material_id:
+          type: integer
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        setor_origem_id:
+          type: integer
+        setor_destino_id:
+          type: integer
+        justificativa:
+          type: string
+
+    # ─── CONSUMO PROGRAMADO ───
+    ConsumoProgramado:
+      type: object
+      required: [id, material_id, codv2, descricao, quantidade_deduzir, unidade, frequencia, ativo, created_at]
+      properties:
+        id:
+          type: integer
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        material_nome:
+          type: string
+        descricao:
+          type: string
+        quantidade_deduzir:
+          type: number
+        unidade:
+          type: string
+        setor_id:
+          type: ["integer", "null"]
+        frequencia:
+          type: string
+          enum: [diario, semanal, quinzenal, mensal, dia_semana]
+        hora_execucao:
+          type: string
+        proxima_execucao:
+          type: ["string", "null"]
+        ultima_execucao:
+          type: ["string", "null"]
+        ativo:
+          type: boolean
+        created_at:
+          type: string
+
+    ConsumoProgramadoInput:
+      type: object
+      required: [material_id, descricao, quantidade_deduzir, unidade, frequencia, hora_execucao]
+      properties:
+        material_id:
+          type: integer
+        descricao:
+          type: string
+        quantidade_deduzir:
+          type: number
+        unidade:
+          type: string
+        setor_id:
+          type: integer
+        frequencia:
+          type: string
+        hora_execucao:
+          type: string
+        dia_semana:
+          type: integer
+        dia_mes:
+          type: integer
+        observacoes:
+          type: string
+
+    ConsumoProgramadoUpdate:
+      type: object
+      properties:
+        descricao:
+          type: string
+        quantidade_deduzir:
+          type: number
+        frequencia:
+          type: string
+        hora_execucao:
+          type: string
+        ativo:
+          type: boolean
+
+    # ─── ALERTAS ESTOQUE ───
+    AlertaEstoque:
+      type: object
+      required: [id, material_id, codv2, quantidade_gatilho, mensagem, ativo, disparado, dispensado]
+      properties:
+        id:
+          type: integer
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        material_nome:
+          type: string
+        quantidade_gatilho:
+          type: number
+        mensagem:
+          type: string
+        ativo:
+          type: boolean
+        disparado:
+          type: boolean
+        disparado_em:
+          type: ["string", "null"]
+        dispensado:
+          type: boolean
+        created_at:
+          type: string
+
+    AlertaEstoqueInput:
+      type: object
+      required: [material_id, codv2, quantidade_gatilho, mensagem]
+      properties:
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        quantidade_gatilho:
+          type: number
+        mensagem:
+          type: string
+
+    # ─── ORÇAMENTOS ───
+    Orcamento:
+      type: object
+      required: [id, numero, titulo, fornecedor_id, status, data_cotacao, created_at]
+      properties:
+        id:
+          type: integer
+        numero:
+          type: string
+        titulo:
+          type: string
+        descricao:
+          type: ["string", "null"]
+        fornecedor_id:
+          type: integer
+        fornecedor_nome:
+          type: string
+        status:
+          type: string
+          enum: [Cotado, "Em Análise", Aprovado, Reprovado, Expirado]
+        data_cotacao:
+          type: string
+        data_validade:
+          type: ["string", "null"]
+        total_valor:
+          type: ["number", "null"]
+        prazo_entrega_dias:
+          type: ["integer", "null"]
+        condicao_pagamento:
+          type: ["string", "null"]
+        notas_internas:
+          type: ["string", "null"]
+        pdf_nome:
+          type: ["string", "null"]
+        occ_id:
+          type: ["integer", "null"]
+        created_at:
+          type: string
+
+    OrcamentoDetail:
+      allOf:
+        - $ref: "#/components/schemas/Orcamento"
+        - type: object
+          properties:
+            itens:
+              type: array
+              items:
+                $ref: "#/components/schemas/OrcamentoItem"
+
+    OrcamentoInput:
+      type: object
+      required: [titulo, fornecedor_id, data_cotacao]
+      properties:
+        titulo:
+          type: string
+        descricao:
+          type: string
+        fornecedor_id:
+          type: integer
+        data_cotacao:
+          type: string
+        data_validade:
+          type: string
+        prazo_entrega_dias:
+          type: integer
+        condicao_pagamento:
+          type: string
+        notas_internas:
+          type: string
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrcamentoItemInput"
+
+    OrcamentoUpdate:
+      type: object
+      properties:
+        titulo:
+          type: string
+        status:
+          type: string
+        notas_internas:
+          type: string
+
+    OrcamentoItem:
+      type: object
+      required: [id, orcamento_id, descricao_item, quantidade, unidade, preco_unitario]
+      properties:
+        id:
+          type: integer
+        orcamento_id:
+          type: integer
+        material_id:
+          type: ["integer", "null"]
+        codv2:
+          type: ["string", "null"]
+        descricao_item:
+          type: string
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        preco_unitario:
+          type: number
+        subtotal:
+          type: number
+
+    OrcamentoItemInput:
+      type: object
+      required: [descricao_item, quantidade, unidade, preco_unitario]
+      properties:
+        material_id:
+          type: integer
+        codv2:
+          type: string
+        descricao_item:
+          type: string
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        preco_unitario:
+          type: number
+
+    GerarOccResponse:
+      type: object
+      required: [occ_id, occ_numero]
+      properties:
+        occ_id:
+          type: integer
+        occ_numero:
+          type: string
+
+    # ─── PEDIDOS FÁBRICA ───
+    PedidoFabrica:
+      type: object
+      required: [id, numero, setor_solicitante, solicitante_nome, status, prioridade, created_at]
+      properties:
+        id:
+          type: integer
+        numero:
+          type: string
+        setor_solicitante:
+          type: string
+        solicitante_id:
+          type: ["integer", "null"]
+        solicitante_nome:
+          type: string
+        status:
+          type: string
+          enum: [Pendente, "Em Cotação", "OCC Gerada", "Em Compra", Recebido, Cancelado]
+        prioridade:
+          type: string
+          enum: [Baixa, Normal, Alta, Urgente]
+        data_necessaria:
+          type: ["string", "null"]
+        observacoes:
+          type: ["string", "null"]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    PedidoFabricaDetail:
+      allOf:
+        - $ref: "#/components/schemas/PedidoFabrica"
+        - type: object
+          properties:
+            itens:
+              type: array
+              items:
+                $ref: "#/components/schemas/PedidoFabricaItem"
+            occs_vinculadas:
+              type: array
+              items:
+                $ref: "#/components/schemas/Occ"
+
+    PedidoFabricaInput:
+      type: object
+      required: [setor_solicitante, prioridade]
+      properties:
+        setor_solicitante:
+          type: string
+        prioridade:
+          type: string
+        data_necessaria:
+          type: string
+        observacoes:
+          type: string
+        itens:
+          type: array
+          items:
+            type: object
+
+    PedidoFabricaUpdate:
+      type: object
+      properties:
+        setor_solicitante:
+          type: string
+        prioridade:
+          type: string
+        data_necessaria:
+          type: string
+        observacoes:
+          type: string
+
+    PedidoStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+        observacoes:
+          type: string
+
+    PedidoFabricaItem:
+      type: object
+      required: [id, pedido_fabrica_id, descricao_item, quantidade, unidade]
+      properties:
+        id:
+          type: integer
+        pedido_fabrica_id:
+          type: integer
+        material_id:
+          type: ["integer", "null"]
+        codv2:
+          type: ["string", "null"]
+        descricao_item:
+          type: string
+        quantidade:
+          type: number
+        unidade:
+          type: string
+        justificativa:
+          type: ["string", "null"]
+
+    # ─── PORTAL ───
+    Portal:
+      type: object
+      required: [id, token, occ_id, fornecedor_id, status, created_at]
+      properties:
+        id:
+          type: integer
+        token:
+          type: string
+        occ_id:
+          type: integer
+        occ_numero:
+          type: string
+        fornecedor_id:
+          type: integer
+        fornecedor_nome:
+          type: string
+        status:
+          type: string
+        titulo:
+          type: ["string", "null"]
+        validade_resposta:
+          type: ["string", "null"]
+        mensagem_fornecedor:
+          type: ["string", "null"]
+        notificacao_email_enviada:
+          type: boolean
+        respondido_em:
+          type: ["string", "null"]
+        acessos:
+          type: integer
+        created_at:
+          type: string
+
+    PortalDetail:
+      allOf:
+        - $ref: "#/components/schemas/Portal"
+        - type: object
+          properties:
+            itens:
+              type: array
+              items:
+                type: object
+            historico:
+              type: array
+              items:
+                type: object
+
+    PortalInput:
+      type: object
+      required: [occ_id, fornecedor_id]
+      properties:
+        occ_id:
+          type: integer
+        fornecedor_id:
+          type: integer
+        titulo:
+          type: string
+        validade_resposta:
+          type: string
+        condicoes_especiais:
+          type: string
+        mensagem_fornecedor:
+          type: string
+        requer_aprovacao_diretoria:
+          type: boolean
+
+    PortalUpdate:
+      type: object
+      properties:
+        titulo:
+          type: string
+        mensagem_fornecedor:
+          type: string
+        validade_resposta:
+          type: string
+
+    PortalAprovarInput:
+      type: object
+      required: [aprovado]
+      properties:
+        aprovado:
+          type: boolean
+        observacoes:
+          type: string
+
+    PortalPublico:
+      type: object
+      required: [id, token, status, titulo, fornecedor_nome]
+      properties:
+        id:
+          type: integer
+        token:
+          type: string
+        status:
+          type: string
+        titulo:
+          type: ["string", "null"]
+        mensagem_fornecedor:
+          type: ["string", "null"]
+        validade_resposta:
+          type: ["string", "null"]
+        fornecedor_nome:
+          type: string
+        empresa_nome:
+          type: string
+        itens:
+          type: array
+          items:
+            type: object
+        condicoes_especiais:
+          type: ["string", "null"]
+
+    PortalRespostaInput:
+      type: object
+      required: [itens]
+      properties:
+        respondido_por_nome:
+          type: string
+        respondido_por_email:
+          type: string
+        observacoes_fornecedor:
+          type: string
+        validade_proposta:
+          type: string
+        itens:
+          type: array
+          items:
+            type: object
+        impostos:
+          type: object
+        frete:
+          type: object
+        pagamento:
+          type: object
+
+    # ─── FINANCEIRO ───
+    ProjecoesFinanceiras:
+      type: object
+      required: [ano, total_previsto, total_pago, total_pendente, por_mes]
+      properties:
+        ano:
+          type: integer
+        total_previsto:
+          type: number
+        total_pago:
+          type: number
+        total_pendente:
+          type: number
+        total_atrasado:
+          type: number
+        por_mes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GastoMes"
+
+    GastoMes:
+      type: object
+      required: [mes, ano, total, pago, pendente]
+      properties:
+        mes:
+          type: integer
+        ano:
+          type: integer
+        label:
+          type: string
+        total:
+          type: number
+        pago:
+          type: number
+        pendente:
+          type: number

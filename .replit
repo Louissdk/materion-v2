@@ -18,3 +18,21 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 80
+
+[[ports]]
+localPort = 20947
+externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+JWT_SECRET = "materion-jwt-secret-2024-industrial-erp-x9k2p"
+FORNECEDOR_JWT_SECRET = "materion-supplier-jwt-2024-portal-q7m3n"
