@@ -9,9 +9,8 @@ router.get("/setores", requireAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(setoresTable).orderBy(setoresTable.codigo);
 
   const enriched = await Promise.all(rows.map(async (s) => {
-    const itens = await db.select({ count: sql<number>`count(*)`, valor: sql<number>`coalesce(sum(e.quantidade::numeric * coalesce(m.estoque_minimo::numeric, 0)), 0)` })
+    const itens = await db.select({ count: sql<number>`count(*)` })
       .from(estoquePorSetorTable)
-      .leftJoin(materiaisTable, eq(estoquePorSetorTable.material_id, materiaisTable.id))
       .where(eq(estoquePorSetorTable.setor_id, s.id));
     return { ...s, total_itens: Number(itens[0]?.count ?? 0), valor_total: 0 };
   }));

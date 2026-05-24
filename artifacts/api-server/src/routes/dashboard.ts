@@ -23,7 +23,7 @@ router.get("/", requireAuth, async (_req, res): Promise<void> => {
   );
 
   const valorAberto = await db.select({ sum: sql<string>`coalesce(sum(total_valor::numeric), 0)` }).from(occsTable).where(
-    sql`${occsTable.status} NOT IN ('Finalizada', 'Cancelada')`
+    sql`${occsTable.status} NOT IN ('Finalizada', 'Recebida')`
   );
 
   const pedidosPendentes = await db.select({ count: count() }).from(pedidosFabricaTable).where(eq(pedidosFabricaTable.status, "Pendente"));

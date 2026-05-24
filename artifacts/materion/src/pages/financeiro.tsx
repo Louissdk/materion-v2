@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { CheckCircle2, Clock, AlertCircle, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
+import { CheckCircle2, Clock, AlertCircle, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const now = new Date();
@@ -46,16 +46,16 @@ export default function Financeiro() {
 
   const pendentes = calendario.filter((p: any) => p.status === "Pendente");
   const pagos = calendario.filter((p: any) => p.status === "Pago");
-  const atrasados = calendario.filter((p: any) => p.status === "Atrasado" || (p.status === "Pendente" && new Date(p.data_vencimento) < now));
+  const atrasados = calendario.filter((p: any) => p.status === "Pendente" && new Date(p.data_vencimento) < now);
   const totalMes = calendario.reduce((acc: number, p: any) => acc + (p.valor ?? 0), 0);
   const totalPago = pagos.reduce((acc: number, p: any) => acc + (p.valor ?? 0), 0);
   const totalPendente = pendentes.reduce((acc: number, p: any) => acc + (p.valor ?? 0), 0);
 
   const STATUS_CLASS: Record<string, string> = {
-    Pago: "bg-green-100 text-green-700",
-    Pendente: "bg-yellow-100 text-yellow-700",
-    Atrasado: "bg-red-100 text-red-700",
-    Cancelado: "bg-slate-100 text-slate-500",
+    Pago: "bg-green-950 text-green-300 border-green-800",
+    Pendente: "bg-yellow-950 text-yellow-300 border-yellow-800",
+    Atrasado: "bg-red-950 text-red-300 border-red-800",
+    Cancelado: "bg-gray-800 text-gray-500 border-gray-700",
   };
 
   const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -65,91 +65,91 @@ export default function Financeiro() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Financeiro</h1>
+          <h1 className="text-2xl font-bold text-gray-100">Financeiro</h1>
           <p className="text-sm text-gray-500 mt-1">Controle de pagamentos e projeções</p>
         </div>
         <div className="flex gap-2">
           <Select value={mes} onValueChange={setMes}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>{meses.map((m, i) => <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-32 bg-gray-900 border-gray-700 text-gray-300"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">{meses.map((m, i) => <SelectItem key={i + 1} value={String(i + 1)} className="text-gray-200">{m}</SelectItem>)}</SelectContent>
           </Select>
           <Select value={ano} onValueChange={setAno}>
-            <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
-            <SelectContent>{anos.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+            <SelectTrigger className="w-24 bg-gray-900 border-gray-700 text-gray-300"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-700">{anos.map(a => <SelectItem key={a} value={a} className="text-gray-200">{a}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
+        <Card className="border-gray-800 bg-gray-900">
           <CardContent className="pt-4 flex items-start gap-3">
-            <div className="p-2 bg-blue-100 rounded-lg"><DollarSign className="h-5 w-5 text-blue-600" /></div>
-            <div><p className="text-sm text-gray-500">Total do Mês</p><p className="text-xl font-bold">{formatCurrency(totalMes)}</p></div>
+            <div className="p-2 bg-blue-500/10 rounded border border-blue-500/20"><DollarSign className="h-5 w-5 text-blue-400" /></div>
+            <div><p className="text-xs text-gray-500 uppercase tracking-wide">Total do Mês</p><p className="text-xl font-bold text-gray-100">{formatCurrency(totalMes)}</p></div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-gray-800 bg-gray-900">
           <CardContent className="pt-4 flex items-start gap-3">
-            <div className="p-2 bg-green-100 rounded-lg"><CheckCircle2 className="h-5 w-5 text-green-600" /></div>
-            <div><p className="text-sm text-gray-500">Pago</p><p className="text-xl font-bold text-green-700">{formatCurrency(totalPago)}</p></div>
+            <div className="p-2 bg-green-500/10 rounded border border-green-500/20"><CheckCircle2 className="h-5 w-5 text-green-400" /></div>
+            <div><p className="text-xs text-gray-500 uppercase tracking-wide">Pago</p><p className="text-xl font-bold text-green-400">{formatCurrency(totalPago)}</p></div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-gray-800 bg-gray-900">
           <CardContent className="pt-4 flex items-start gap-3">
-            <div className="p-2 bg-yellow-100 rounded-lg"><Clock className="h-5 w-5 text-yellow-600" /></div>
-            <div><p className="text-sm text-gray-500">Pendente</p><p className="text-xl font-bold text-yellow-700">{formatCurrency(totalPendente)}</p></div>
+            <div className="p-2 bg-yellow-500/10 rounded border border-yellow-500/20"><Clock className="h-5 w-5 text-yellow-400" /></div>
+            <div><p className="text-xs text-gray-500 uppercase tracking-wide">Pendente</p><p className="text-xl font-bold text-yellow-400">{formatCurrency(totalPendente)}</p></div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={`bg-gray-900 ${atrasados.length > 0 ? "border-red-800/50" : "border-gray-800"}`}>
           <CardContent className="pt-4 flex items-start gap-3">
-            <div className="p-2 bg-red-100 rounded-lg"><AlertCircle className="h-5 w-5 text-red-600" /></div>
-            <div><p className="text-sm text-gray-500">Em Atraso</p><p className="text-xl font-bold text-red-700">{atrasados.length} pagamentos</p></div>
+            <div className="p-2 bg-red-500/10 rounded border border-red-500/20"><AlertCircle className="h-5 w-5 text-red-400" /></div>
+            <div><p className="text-xs text-gray-500 uppercase tracking-wide">Em Atraso</p><p className={`text-xl font-bold ${atrasados.length > 0 ? "text-red-400" : "text-gray-100"}`}>{atrasados.length} pag.</p></div>
           </CardContent>
         </Card>
       </div>
 
       <Tabs defaultValue="calendario">
-        <TabsList>
-          <TabsTrigger value="calendario">Calendário de Pagamentos</TabsTrigger>
-          <TabsTrigger value="projecao">Projeção Anual</TabsTrigger>
+        <TabsList className="bg-gray-900 border border-gray-800">
+          <TabsTrigger value="calendario" className="data-[state=active]:bg-gray-800">Calendário de Pagamentos</TabsTrigger>
+          <TabsTrigger value="projecao" className="data-[state=active]:bg-gray-800">Projeção Anual</TabsTrigger>
         </TabsList>
 
         <TabsContent value="calendario">
-          <Card className="mt-4">
+          <Card className="mt-4 border-gray-800 bg-gray-900">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Vencimento</TableHead>
-                    <TableHead>OCC</TableHead>
-                    <TableHead>Fornecedor</TableHead>
-                    <TableHead>Descrição</TableHead>
-                    <TableHead>Valor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Pagamento</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                  <TableRow className="border-gray-800">
+                    <TableHead className="text-gray-400">Vencimento</TableHead>
+                    <TableHead className="text-gray-400">OCC</TableHead>
+                    <TableHead className="text-gray-400">Fornecedor</TableHead>
+                    <TableHead className="text-gray-400">Descrição</TableHead>
+                    <TableHead className="text-gray-400">Valor</TableHead>
+                    <TableHead className="text-gray-400">Status</TableHead>
+                    <TableHead className="text-gray-400">Pagamento</TableHead>
+                    <TableHead className="text-right text-gray-400">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {calendario.length === 0 ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-gray-500">Nenhum pagamento para este mês</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-gray-600">Nenhum pagamento para este mês</TableCell></TableRow>
                   ) : calendario.map((p: any) => {
                     const vencido = p.status === "Pendente" && new Date(p.data_vencimento) < now;
                     return (
-                      <TableRow key={p.id} className={vencido ? "bg-red-50" : ""}>
-                        <TableCell className={vencido ? "text-red-600 font-semibold" : ""}>{formatDate(p.data_vencimento)}</TableCell>
-                        <TableCell className="font-mono text-sm">{p.occ_numero ?? "—"}</TableCell>
-                        <TableCell>{p.fornecedor_nome ?? "—"}</TableCell>
-                        <TableCell className="max-w-40 truncate">{p.descricao ?? "—"}</TableCell>
-                        <TableCell className="font-semibold">{formatCurrency(p.valor)}</TableCell>
+                      <TableRow key={p.id} className={`border-gray-800 hover:bg-gray-800/30 ${vencido ? "border-l-2 border-l-red-700" : ""}`}>
+                        <TableCell className={vencido ? "text-red-400 font-semibold" : "text-gray-300"}>{formatDate(p.data_vencimento)}</TableCell>
+                        <TableCell className="font-mono text-sm text-orange-400">{p.occ_numero ?? "—"}</TableCell>
+                        <TableCell className="text-gray-300">{p.fornecedor_nome ?? "—"}</TableCell>
+                        <TableCell className="max-w-40 truncate text-gray-400 text-sm">{p.descricao ?? "—"}</TableCell>
+                        <TableCell className="font-semibold text-gray-200 tabular-nums">{formatCurrency(p.valor)}</TableCell>
                         <TableCell>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_CLASS[vencido ? "Atrasado" : p.status] ?? ""}`}>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${STATUS_CLASS[vencido ? "Atrasado" : p.status] ?? ""}`}>
                             {vencido ? "Atrasado" : p.status}
                           </span>
                         </TableCell>
-                        <TableCell>{p.data_pagamento ? formatDate(p.data_pagamento) : "—"}</TableCell>
+                        <TableCell className="text-gray-500 text-sm">{p.data_pagamento ? formatDate(p.data_pagamento) : "—"}</TableCell>
                         <TableCell className="text-right">
                           {p.status === "Pendente" && (
-                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => pagarMutation.mutate({ id: p.id })}>
+                            <Button size="sm" variant="outline" className="h-7 text-xs border-gray-600 text-gray-300 hover:bg-gray-800" onClick={() => pagarMutation.mutate({ id: p.id })}>
                               <CheckCircle2 className="h-3 w-3 mr-1" />Pagar
                             </Button>
                           )}
@@ -167,21 +167,21 @@ export default function Financeiro() {
           <div className="mt-4 space-y-6">
             {projecoes && (
               <div className="grid grid-cols-4 gap-4">
-                <Card><CardContent className="pt-4"><p className="text-sm text-gray-500">Total Previsto {ano}</p><p className="text-2xl font-bold">{formatCurrency(projecoes.total_previsto)}</p></CardContent></Card>
-                <Card><CardContent className="pt-4"><p className="text-sm text-gray-500">Pago</p><p className="text-2xl font-bold text-green-700">{formatCurrency(projecoes.total_pago)}</p></CardContent></Card>
-                <Card><CardContent className="pt-4"><p className="text-sm text-gray-500">Pendente</p><p className="text-2xl font-bold text-yellow-700">{formatCurrency(projecoes.total_pendente)}</p></CardContent></Card>
-                <Card><CardContent className="pt-4"><p className="text-sm text-gray-500">Atrasado</p><p className="text-2xl font-bold text-red-700">{formatCurrency(projecoes.total_atrasado)}</p></CardContent></Card>
+                <Card className="border-gray-800 bg-gray-900"><CardContent className="pt-4"><p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Previsto {ano}</p><p className="text-2xl font-bold text-gray-100">{formatCurrency(projecoes.total_previsto)}</p></CardContent></Card>
+                <Card className="border-gray-800 bg-gray-900"><CardContent className="pt-4"><p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Pago</p><p className="text-2xl font-bold text-green-400">{formatCurrency(projecoes.total_pago)}</p></CardContent></Card>
+                <Card className="border-gray-800 bg-gray-900"><CardContent className="pt-4"><p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Pendente</p><p className="text-2xl font-bold text-yellow-400">{formatCurrency(projecoes.total_pendente)}</p></CardContent></Card>
+                <Card className="border-gray-800 bg-gray-900"><CardContent className="pt-4"><p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Atrasado</p><p className="text-2xl font-bold text-red-400">{formatCurrency(projecoes.total_atrasado)}</p></CardContent></Card>
               </div>
             )}
-            <Card>
-              <CardHeader><CardTitle className="text-base">Gastos por Mês — {ano}</CardTitle></CardHeader>
+            <Card className="border-gray-800 bg-gray-900">
+              <CardHeader><CardTitle className="text-sm font-semibold text-gray-300">Gastos por Mês — {ano}</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={gastosData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="label" />
-                    <YAxis tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip formatter={(v: number) => formatCurrency(v)} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#6b7280" }} />
+                    <YAxis tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ backgroundColor: "#111827", border: "1px solid #374151", borderRadius: "6px", color: "#d1d5db" }} />
                     <Legend />
                     <Bar dataKey="pago" name="Pago" fill="#16a34a" radius={[3, 3, 0, 0]} />
                     <Bar dataKey="pendente" name="Pendente" fill="#ca8a04" radius={[3, 3, 0, 0]} />

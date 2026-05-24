@@ -9,16 +9,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, Link as LinkIcon, Send, Eye, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Plus, Search, Link as LinkIcon, Send, CheckCircle, XCircle, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 
 const STATUS_CLASS: Record<string, string> = {
-  "Aguardando Envio": "bg-gray-100 text-gray-600",
-  "Enviado ao Fornecedor": "bg-blue-100 text-blue-700",
-  Respondido: "bg-purple-100 text-purple-700",
-  "Aprovado Internamente": "bg-green-100 text-green-700",
-  "Reprovado Internamente": "bg-red-100 text-red-700",
-  Expirado: "bg-slate-100 text-slate-500",
+  "Aguardando Envio": "bg-gray-800 text-gray-400 border-gray-700",
+  "Enviado ao Fornecedor": "bg-blue-950 text-blue-300 border-blue-800",
+  Respondido: "bg-purple-950 text-purple-300 border-purple-800",
+  "Aprovado Internamente": "bg-green-950 text-green-300 border-green-800",
+  "Reprovado Internamente": "bg-red-950 text-red-300 border-red-800",
+  Expirado: "bg-slate-900 text-slate-500 border-slate-700",
 };
 
 export default function Portal() {
@@ -37,13 +38,14 @@ export default function Portal() {
     queryFn: async () => (await api.get("/fornecedores")).data,
   });
 
-  const { data: occs = [] } = useQuery<any[]>({
+  const { data: occsData } = useQuery({
     queryKey: ["occs-select"],
     queryFn: async () => {
       const r = await api.get("/occs");
-      return r.data.data ?? [];
+      return (r.data.data ?? []) as any[];
     },
   });
+  const occs = occsData ?? [];
 
   const criarMutation = useMutation({
     mutationFn: async (payload: any) => (await api.post("/portal", payload)).data,
@@ -92,38 +94,40 @@ export default function Portal() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Portal do Fornecedor</h1>
+          <h1 className="text-2xl font-bold text-gray-100">Portal do Fornecedor</h1>
           <p className="text-sm text-gray-500 mt-1">Links tokenizados para cotação e resposta</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-2" />Novo Portal</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Criar Portal de Cotação</DialogTitle></DialogHeader>
+          <DialogTrigger asChild>
+            <Button className="bg-orange-500 hover:bg-orange-400 text-white"><Plus className="h-4 w-4 mr-2" />Novo Portal</Button>
+          </DialogTrigger>
+          <DialogContent className="bg-gray-900 border-gray-700">
+            <DialogHeader><DialogTitle className="text-gray-100">Criar Portal de Cotação</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label>OCC *</Label>
+                <Label className="text-gray-300">OCC *</Label>
                 <Select name="occ_id" required>
-                  <SelectTrigger><SelectValue placeholder="Selecione a OCC" /></SelectTrigger>
-                  <SelectContent>
-                    {occs.map((o: any) => <SelectItem key={o.id} value={String(o.id)}>{o.numero} — {o.fornecedor_nome ?? "s/f"}</SelectItem>)}
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-gray-100"><SelectValue placeholder="Selecione a OCC" /></SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700">
+                    {occs.map((o: any) => <SelectItem key={o.id} value={String(o.id)} className="text-gray-200">{o.numero} — {o.fornecedor_nome ?? "s/f"}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Fornecedor *</Label>
+                <Label className="text-gray-300">Fornecedor *</Label>
                 <Select name="fornecedor_id" required>
-                  <SelectTrigger><SelectValue placeholder="Selecione o fornecedor" /></SelectTrigger>
-                  <SelectContent>
-                    {fornecedores.map((f: any) => <SelectItem key={f.id} value={String(f.id)}>{f.razao_social}</SelectItem>)}
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-gray-100"><SelectValue placeholder="Selecione o fornecedor" /></SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700">
+                    {(fornecedores as any[]).map((f: any) => <SelectItem key={f.id} value={String(f.id)} className="text-gray-200">{f.razao_social}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>Título *</Label><Input name="titulo" required placeholder="Ex: Cotação de materiais elétricos" /></div>
-              <div><Label>Mensagem ao Fornecedor</Label><Textarea name="mensagem_fornecedor" rows={3} placeholder="Instruções ou informações para o fornecedor..." /></div>
-              <div><Label>Validade da Resposta</Label><Input name="validade_resposta" type="datetime-local" /></div>
-              <div className="flex justify-end gap-2 border-t pt-3">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-                <Button type="submit" disabled={criarMutation.isPending}>Criar Portal</Button>
+              <div><Label className="text-gray-300">Título *</Label><Input name="titulo" required placeholder="Ex: Cotação de materiais elétricos" className="bg-gray-800 border-gray-700 text-gray-100" /></div>
+              <div><Label className="text-gray-300">Mensagem ao Fornecedor</Label><Textarea name="mensagem_fornecedor" rows={3} placeholder="Instruções ou informações para o fornecedor..." className="bg-gray-800 border-gray-700 text-gray-100" /></div>
+              <div><Label className="text-gray-300">Validade da Resposta</Label><Input name="validade_resposta" type="datetime-local" className="bg-gray-800 border-gray-700 text-gray-100" /></div>
+              <div className="flex justify-end gap-2 border-t border-gray-700 pt-3">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="border-gray-600 text-gray-300 hover:bg-gray-800">Cancelar</Button>
+                <Button type="submit" disabled={criarMutation.isPending} className="bg-orange-500 hover:bg-orange-400 text-white">Criar Portal</Button>
               </div>
             </form>
           </DialogContent>
@@ -131,56 +135,61 @@ export default function Portal() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-        <Input className="pl-9" placeholder="Buscar por fornecedor, OCC ou título..." value={search} onChange={e => setSearch(e.target.value)} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+        <Input className="pl-9 bg-gray-900 border-gray-700 text-gray-100 placeholder:text-gray-600" placeholder="Buscar por fornecedor, OCC ou título..." value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
-      <Card>
+      <Card className="border-gray-800 bg-gray-900">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Título</TableHead>
-                <TableHead>OCC</TableHead>
-                <TableHead>Fornecedor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Acessos</TableHead>
-                <TableHead>Respondido em</TableHead>
-                <TableHead>Criado</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+              <TableRow className="border-gray-800">
+                <TableHead className="text-gray-400">Título</TableHead>
+                <TableHead className="text-gray-400">OCC</TableHead>
+                <TableHead className="text-gray-400">Fornecedor</TableHead>
+                <TableHead className="text-gray-400">Status</TableHead>
+                <TableHead className="text-gray-400">Acessos</TableHead>
+                <TableHead className="text-gray-400">Respondido em</TableHead>
+                <TableHead className="text-gray-400">Criado</TableHead>
+                <TableHead className="text-right text-gray-400">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-gray-500">Carregando...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-12 text-gray-600">Carregando...</TableCell></TableRow>
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-gray-500">Nenhum portal criado</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-12 text-gray-600">Nenhum portal criado</TableCell></TableRow>
               ) : filtered.map((p: any) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium max-w-40 truncate">{p.titulo}</TableCell>
-                  <TableCell className="font-mono text-sm">{p.occ_numero ?? "—"}</TableCell>
-                  <TableCell>{p.fornecedor_nome ?? "—"}</TableCell>
-                  <TableCell><span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_CLASS[p.status] ?? "bg-gray-100"}`}>{p.status}</span></TableCell>
-                  <TableCell>{p.acessos ?? 0}</TableCell>
-                  <TableCell>{p.respondido_em ? formatDate(p.respondido_em) : "—"}</TableCell>
-                  <TableCell>{formatDate(p.created_at)}</TableCell>
+                <TableRow key={p.id} className="border-gray-800 hover:bg-gray-800/30">
+                  <TableCell className="font-medium max-w-40 truncate text-gray-200">{p.titulo}</TableCell>
+                  <TableCell className="font-mono text-sm text-orange-400">{p.occ_numero ?? "—"}</TableCell>
+                  <TableCell className="text-gray-300">{p.fornecedor_nome ?? "—"}</TableCell>
+                  <TableCell><span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${STATUS_CLASS[p.status] ?? ""}`}>{p.status}</span></TableCell>
+                  <TableCell className="text-gray-400">{p.acessos ?? 0}</TableCell>
+                  <TableCell className="text-gray-500 text-sm">{p.respondido_em ? formatDate(p.respondido_em) : "—"}</TableCell>
+                  <TableCell className="text-gray-500 text-sm">{formatDate(p.created_at)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" title="Copiar link" onClick={() => copyLink(p.token)}>
+                      <Link href={`/app/portal/${p.id}`}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-200 hover:bg-gray-800">
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </Link>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-200 hover:bg-gray-800" title="Copiar link" onClick={() => copyLink(p.token)}>
                         <LinkIcon className="h-4 w-4" />
                       </Button>
                       {p.status === "Aguardando Envio" && (
-                        <Button variant="ghost" size="icon" title="Enviar ao fornecedor" onClick={() => enviarMutation.mutate(p.id)}>
-                          <Send className="h-4 w-4 text-blue-500" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-blue-400 hover:bg-gray-800" title="Enviar ao fornecedor" onClick={() => enviarMutation.mutate(p.id)}>
+                          <Send className="h-4 w-4" />
                         </Button>
                       )}
                       {p.status === "Respondido" && (
                         <>
-                          <Button variant="ghost" size="icon" title="Aprovar" onClick={() => aprovarMutation.mutate({ id: p.id, aprovado: true })}>
-                            <CheckCircle className="h-4 w-4 text-green-500" />
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-green-400 hover:bg-gray-800" title="Aprovar" onClick={() => aprovarMutation.mutate({ id: p.id, aprovado: true })}>
+                            <CheckCircle className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" title="Reprovar" onClick={() => aprovarMutation.mutate({ id: p.id, aprovado: false })}>
-                            <XCircle className="h-4 w-4 text-red-500" />
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-red-400 hover:bg-gray-800" title="Reprovar" onClick={() => aprovarMutation.mutate({ id: p.id, aprovado: false })}>
+                            <XCircle className="h-4 w-4" />
                           </Button>
                         </>
                       )}

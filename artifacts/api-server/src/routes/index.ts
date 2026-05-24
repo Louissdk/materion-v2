@@ -15,6 +15,10 @@ import orcamentosRouter from "./orcamentos";
 import pedidosRouter from "./pedidos";
 import portalRouter from "./portal";
 import financeiroRouter from "./financeiro";
+import precoHistoricoRouter from "./preco-historico";
+import alertasEstoqueRouter from "./alertas-estoque";
+import consumoProgramadoRouter from "./consumo-programado";
+import empresaRouter from "./empresa";
 
 const router: IRouter = Router();
 
@@ -35,5 +39,9 @@ router.use("/pedidos-fabrica", pedidosRouter);
 router.use("/portal", portalRouter);
 router.use("/financeiro", financeiroRouter);
 router.use("/occ-pagamentos", financeiroRouter);
+router.use("/preco-historico", precoHistoricoRouter);
+router.use("/alertas-estoque", alertasEstoqueRouter);
+router.use("/consumo-programado", consumoProgramadoRouter);
+router.use("/empresa", empresaRouter);
 
 export default router;

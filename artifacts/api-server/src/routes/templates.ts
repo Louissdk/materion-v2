@@ -45,4 +45,13 @@ router.patch("/:id/favorite", requireAuth, async (req, res): Promise<void> => {
   res.json(row);
 });
 
+router.post("/:id/duplicate", requireAuth, async (req, res): Promise<void> => {
+  const id = parseInt(String(req.params["id"] ?? ""));
+  const current = await db.select().from(templatesTable).where(eq(templatesTable.id, id)).limit(1);
+  if (!current[0]) { res.status(404).json({ error: "Template não encontrado" }); return; }
+  const { id: _id, created_at, updated_at, contagem_uso, ...rest } = current[0];
+  const [row] = await db.insert(templatesTable).values({ ...rest, nome: `${current[0].nome} (Cópia)`, favorito: false }).returning();
+  res.status(201).json(row);
+});
+
 export default router;
