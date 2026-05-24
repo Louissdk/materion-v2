@@ -1,0 +1,1029 @@
+You are a senior full-stack engineer, ERP architect, database designer, and product engineer. You are continuing an existing MATERION codebase. Do not start from scratch. Do not summarize. Do not omit anything. Do not ask questions. Build the full industrial ERP exactly from the documentation, including all later additions and operational notes. The final application must be production-oriented, consistent, and complete.
+
+IMPORTANT OUTPUT RULES
+- All visible UI text must be in Portuguese-Brazil (pt-BR).
+- All code, comments, technical implementation notes, and internal reasoning may be in English.
+- The end product must feel like a real industrial ERP, not a generic demo.
+- Do not leave any documented feature out.
+- Do not simplify documented flows unless the documentation itself leaves a choice.
+- Do not use a light theme at all.
+- Remove any theme toggle. The app must remain on a fixed dark industrial theme.
+- Use strong dark colors and colored borders around cards, tables, cells, headers, and badges.
+- The system must preserve audit history and traceability everywhere.
+- Never expose secrets to the frontend.
+- Use Supabase PostgreSQL as the source of truth.
+- Use the existing codebase as the base and expand it.
+- If the current implementation already has part of a feature, preserve and improve it instead of replacing it blindly.
+- Every important business action must be logged.
+- All dates in the UI must display in pt-BR.
+- All currency in the UI must display in BRL.
+- All tables must be paginated and filtered where documented.
+- All forms must have inline validation and clear error states.
+- Every page must have loading, empty, and error states.
+- No silent failures.
+
+PROJECT NAME
+MATERION
+
+BUSINESS CONTEXT
+MATERION is an industrial purchasing ERP for manufacturing companies. It centralizes:
+- internal purchase requests
+- purchase orders (OCC)
+- supplier management
+- materials catalog with CODv2
+- multiple suppliers per material
+- warehouse sectors
+- inventory movements
+- programmed consumption
+- stock alerts
+- quotations / budgets
+- factory requests
+- price history intelligence
+- supplier portals
+- internal supplier dashboards
+- financial intelligence and payment calendar
+- PDF generation and storage
+- full auditability
+- user authentication and RBAC
+
+ARCHITECTURE REQUIREMENTS
+- Frontend: React 18 + Vite + TypeScript
+- Routing: React Router v6 SPA
+- UI: Tailwind CSS + shadcn/ui
+- State/cache: TanStack React Query v5
+- Forms: React Hook Form + Zod
+- Backend: Node.js 18+ + Express.js + TypeScript
+- ORM: Drizzle ORM
+- Database: Supabase PostgreSQL
+- Authentication: JWT + bcrypt
+- File uploads: Multer
+- PDF generation: PDFKit server-side
+- Charts: Recharts
+- Icons: Lucide React
+- Scheduling: node-cron
+- External APIs: BrasilAPI and ViaCEP through backend proxy only
+- Deploy target: Hostinger VPS with PM2 and Nginx
+- External workflow engine: n8n for notifications and email/WhatsApp orchestration
+- Storage: Supabase Storage for PDFs and logos
+
+SYSTEM LAYOUT
+The solution must contain three integrated portals sharing the same Supabase database:
+1. Internal ERP portal
+2. Supplier dashboard portal
+3. Public supplier quotation portal
+
+GLOBAL THEME AND DESIGN SYSTEM
+- Fixed dark industrial theme only.
+- No light mode.
+- No theme switcher.
+- Use a compact enterprise ERP look.
+- Use vivid colored borders and accents.
+- Use dense tables and operational layout.
+- Use monospace typography for:
+  - CODv2
+  - OCC numbers
+  - ORC numbers
+  - PED numbers
+  - CNPJ
+  - IDs
+  - audit timestamps
+- Use skeleton loading instead of spinners.
+- Use strong contrast and highly readable states.
+- Mobile must be fully usable and not a degraded experience.
+- Sidebar on desktop.
+- Drawer/sidebar collapse on mobile.
+- Bottom navigation on mobile.
+- Visible alert counters in header/sidebar.
+- Important alerts must be immediately visible.
+- Make cards, table rows, badges, and section headers feel like industrial control panels.
+- Keep the UI visually consistent across all modules.
+
+MANDATORY PORTALS
+
+1) INTERNAL ERP PORTAL
+- Route base: /app/*
+- Access: JWT internal authentication
+- Roles: Admin, Comprador, Gerente, Almoxarife, Producao, Visualizador
+- Full internal modules and admin controls
+
+2) SUPPLIER DASHBOARD PORTAL
+- Route base: /fornecedor/*
+- Access: separate supplier JWT
+- Supplier login uses email + CNPJ + senha
+- Supplier sees only authorized OCCs, portals, and data released by admin permissions
+
+3) PUBLIC SUPPLIER PORTAL
+- Route base: /portal/:token
+- No login required
+- Tokenized access for quote responses
+- Supplier fills price, taxes, freight, payment terms, and confirms responses directly in the browser
+
+AUTHENTICATION AND AUTHORIZATION
+
+Internal auth:
+- /app/login must be the first entry point for internal users.
+- The app must block access to everything except login until authenticated.
+- Use JWT access token + refresh token flow.
+- Store tokens securely and use axios interceptors.
+- Implement /api/auth/me.
+- Implement logout.
+- Add rate limiting and account lockout after repeated failures.
+- Passwords must be hashed with bcrypt cost 12.
+- Initial admin user:
+  - username: Henrique
+  - password: 777x333
+- Only Admin can manage users and advanced configuration.
+- Non-authenticated users must be redirected to login.
+- Use RBAC plus optional granular overrides where documented.
+
+Supplier auth:
+- Separate JWT secret and separate auth flow.
+- Supplier login fields:
+  - email
+  - CNPJ
+  - senha
+- Supplier self-registration is allowed only if the supplier already exists in the supplier table.
+- Supplier portal auth must be isolated from internal auth.
+- Supplier tokens must never be accepted by internal routes.
+- Internal tokens must never be accepted by supplier routes.
+
+DATABASE / SUPABASE REQUIREMENTS
+- Use Supabase PostgreSQL as the only source of truth.
+- Build or migrate the schema to include every documented table, enum, relationship, trigger, and constraint.
+- Use RLS policies appropriately.
+- Admin/service role may access everything through the backend.
+- The frontend must never call Supabase directly.
+- Do not expose service role key to the browser.
+- Store PDFs in Supabase Storage.
+- Bucket for quotation PDFs:
+  - orcamentos-pdfs
+  - private
+  - PDF only
+  - max 10MB
+- Bucket for company logo if used:
+  - empresa-logos
+  - private
+  - image only
+- Signed URLs for PDF viewing must expire in 1 hour.
+- Store only file references, metadata, and signed URL generation logic, not raw service keys in the frontend.
+
+DATA MODEL MUST SUPPORT AT LEAST
+- empresa_config
+- usuarios
+- refresh_tokens
+- usuario_permissoes
+- fornecedores
+- fornecedor_usuarios
+- fornecedor_permissoes
+- fornecedor_occ_permissoes
+- setores_almoxarifado
+- materiais
+- material_fornecedores
+- templates
+- occs
+- occ_itens
+- occ_timeline
+- occ_pagamentos
+- preco_historico
+- estoque_por_setor
+- movimentacao_estoque
+- consumo_programado
+- alertas_estoque
+- orcamentos
+- orcamento_itens
+- pedidos_fabrica
+- pedido_fabrica_itens
+- pedido_fabrica_occs
+- portal_suprimentos
+- portal_itens
+- portal_impostos
+- portal_frete
+- portal_pagamento
+- portal_historico
+- webhook_log
+- any other support table required by the documented flows
+
+CORE BUSINESS RULES
+- Preserve history.
+- Prefer soft delete over hard delete where history must remain.
+- Do not allow negative stock.
+- Do not allow negative quantity items.
+- Do not allow duplicate CNPJ.
+- Do not allow duplicate CODv2.
+- Do not allow the same supplier twice for the same material.
+- Do not allow invalid status transitions.
+- Do not allow stock movement rows to be edited or deleted after creation.
+- Do not allow invoice/budget PDFs outside the documented file rules.
+- Do not allow supplier visibility beyond permissions.
+- Do not expose internal comments to the public portal.
+- Do not expose data to suppliers unless explicitly authorized by permissions.
+
+MODULES THAT MUST EXIST
+
+A. DASHBOARD
+Implement a full operational dashboard with:
+- total OCCs
+- OCCs by status
+- total suppliers
+- total materials
+- recent OCCs
+- low stock alerts
+- delayed OCC alerts
+- orders arriving within 3 days
+- quotation expiring within 3 days
+- factory requests pending OCC generation
+- financial summary
+- payment calendar preview
+- stock alert cards
+- custom stock alerts
+- click-through cards to filtered lists
+- polling every 60 seconds
+- immediate cache invalidation after mutations
+- delayed flag recalculation on GET /api/dashboard and GET /api/occs
+
+B. OCC — ORDENS DE COMPRA
+Implement the complete purchase order lifecycle:
+Statuses:
+- Rascunho
+- Enviada
+- Em Negociação
+- Respondida
+- Aprovada
+- Comprada
+- Em Produção
+- Em Rota
+- Recebida
+- Finalizada
+
+Requirements:
+- Create OCC from scratch
+- Duplicate OCC
+- Create OCC from template
+- Edit all fields
+- Add items with material linkage
+- Show price suggestions from historical price
+- Show current stock and sector stock when relevant
+- Show supplier data
+- Show full timeline
+- Add comments to transitions
+- Log status changes with user, timestamp, old status, new status, and comment
+- Enforce sequential status flow
+- Prevent invalid jumps
+- Allow only documented reversals
+- Minimum 1 item to leave Rascunho
+- All item unit prices must be > 0 before Aprovada
+- Maximum 100 items per OCC
+- Items removable only in Rascunho or Em Negociação
+- PDF export available only from status Enviada onward
+- PDF generation must log an audit entry
+- Server-side PDF generation only
+- PDF must include header, company data, supplier data, item table, totals, observations, signature area, OCC number, current status, and current state
+- Price history must be generated automatically when OCC becomes Finalizada
+- Stock projected must update when OCC becomes Aprovada
+- Stock real must update when OCC becomes Recebida
+- Quantity received may differ from quantity ordered, and the system must record the difference
+- OCC deletion only in Rascunho
+- Deleted OCCs must preserve audit history
+- OCC number must be sequential by year, human-readable, unique, and immutable
+- Example format: OCC-2026-00001
+
+C. TEMPLATES
+Implement:
+- create template from any OCC
+- edit template
+- favorite templates
+- usage counter
+- categories:
+  - Recorrente
+  - Urgente
+  - Padrão
+  - Personalizado
+- use template to create a prefilled OCC
+- changing template must not affect already-created OCCs
+- deleting template must not affect OCC history
+
+D. FORNECEDORES
+The supplier module must be fully working and improved.
+Requirements:
+- Search by razão social, CNPJ, city, and status
+- Create/edit supplier
+- CNPJ validation with check digit validation
+- CNPJ auto-fill through backend proxy to BrasilAPI
+- Address auto-fill via BrasilAPI when available
+- Phone and WhatsApp validation
+- Status active/inactive
+- Soft delete only
+- Historical OCC list per supplier
+- Prevent duplicate CNPJ
+- Prevent inactive supplier from being linked to new OCCs
+- Log supplier changes
+- Allow editing later
+- Show supplier dashboard in internal admin view
+- Support supplier login records if registered
+- Support supplier permissions and OCC-specific permissions
+- Support admin-managed permission toggles
+
+E. MATERIAIS
+Implement a complete material catalog:
+- CODv2 visible label in the UI
+- CODv2 unique and immutable for tracking purposes
+- material name
+- description
+- category
+- unit of measure
+- current stock
+- minimum stock
+- projected stock
+- reference price
+- active flag
+- sector assignment
+- shelf/location fields
+- last updated timestamp
+- last updated by user
+- support multiple suppliers per material
+- each supplier link must store:
+  - unit price
+  - average lead time
+  - minimum quantity if relevant
+  - last update timestamp
+  - updated by user
+- allow future edits to material-supplier links
+- prevent duplicate supplier/material links
+- preserve CODv2 in OCC item snapshots even if material name changes later
+- material detail page must include tabs:
+  - Informações
+  - Fornecedores
+  - Histórico de Preços
+  - Alertas
+
+F. HISTÓRICO DE PREÇOS
+Implement:
+- automatic creation on OCC Finalizada
+- snapshot material_id and codv2
+- supplier_id and occ_id source
+- unit price paid
+- variation percentage compared to previous same material + supplier record
+- green = price decrease
+- red = price increase
+- filters by CODv2, name, supplier, and date range
+- line chart using Recharts
+- export CSV
+- manual entry for historical imports
+- show at least the last 50 records by default with pagination
+
+G. ALMOXARIFADO POR SETORES
+The warehouse must be split by physical sectors.
+Support:
+- configurable sectors
+- sector list page
+- sector detail page
+- sector stock balances
+- materials by sector
+- stock minimum by sector/material
+- sector metadata:
+  - name
+  - unique code
+  - responsible
+  - physical location
+  - observations
+- default sectors:
+  - Almoxarifado Central
+  - Depósito Elétrico
+  - Depósito Hidráulico
+  - Ferramentaria
+  - EPI e Consumíveis
+- show CODv2, name, current stock, minimum stock, unit, shelf/location, and alert badge on sector rows
+- button to register movement from each relevant row
+
+H. MOVIMENTAÇÃO DE ESTOQUE
+Implement an immutable stock movement module.
+Movement types:
+- Entrada - OCC
+- Saída - Produção
+- Saída - Avulsa
+- Ajuste de Inventário
+- Transferência Entre Setores
+
+Rules:
+- movement rows are insert-only
+- never allow update/delete
+- after each movement, update material and sector balances
+- after each movement, recalculate all alerts for affected material
+- required fields depend on movement type
+- Saída - Avulsa requires justification
+- Ajuste de Inventário requires justification
+- Transferência requires origin and destination
+- Entrada - OCC requires linked OCC and destination sector
+- Saída - Produção can optionally link to a factory request
+- export CSV supported
+
+I. CONSUMO PROGRAMADO
+Implement automatic inventory consumption schedules.
+Frequency options:
+- Diário
+- Semanal
+- Quinzenal
+- Mensal
+- Dia da Semana
+
+Rules:
+- node-cron executes hourly and checks scheduled items whose next_execution <= NOW()
+- each execution deducts the configured quantity from material stock and the configured sector stock
+- each execution inserts an immutable stock movement of type Saída - Produção
+- each execution updates next_execution
+- each execution recalculates alerts
+- support manual run-now action
+- support example rule such as “every Monday deduct 100m of cable EL-001 from Depósito Elétrico”
+
+J. ALERTAS CUSTOMIZADOS
+Implement custom stock alerts:
+- created by Admin
+- defined by material + trigger quantity + custom message
+- active/disarmed/triggered states
+- appear on dashboard as yellow cards with [X]
+- when stock_atual <= threshold and not triggered, mark as triggered
+- dismissing with [X] sets dismissed state and stores who dismissed it
+- alert reappears automatically if stock drops again later
+- recalculation must happen on movement and dashboard load
+
+K. ORÇAMENTOS
+Implement quotation management:
+- number format ORC-2026-00001
+- title
+- supplier
+- status
+- quotation date
+- validity date
+- total value
+- delivery lead time
+- payment conditions
+- quoted items
+- notes
+- PDF attachment
+- generated OCC link
+- statuses:
+  - Cotado
+  - Em Análise
+  - Aprovado
+  - Reprovado
+  - Expirado
+- upload PDF by drag and drop
+- only PDF files
+- max 10MB
+- store in Supabase Storage when configured
+- fallback to local disk in development if needed
+- generate signed URL for viewing
+- delete quotation must remove associated PDF reference/asset according to storage behavior
+- generate OCC from approved quotation and prefill supplier, items, and prices
+- show alert when quotation validity is within 3 days
+- show compare quotations views
+
+L. PEDIDOS DA FÁBRICA
+Implement internal factory requests:
+- number format PED-2026-00001
+- list, create, edit, status tracking
+- statuses:
+  - Pendente
+  - Em Cotação
+  - OCC Gerada
+  - Em Compra
+  - Recebido
+  - Cancelado
+- link to OCCs
+- support priorities
+- support requested dates
+- show requester and sector
+- show items and justifications
+- show linked OCCs
+- production users can see only their own requests
+- production users must never see other users’ requests
+- show pending and overdue requests in dashboard
+- allow OCC generation when request becomes ready
+
+M. PORTAL DE SUPRIMENTOS
+This is a major feature and must be implemented fully.
+
+Internal portal flow:
+- Create portal internally
+- Generate secure token
+- Link portal to one OCC or a group of items depending on implementation
+- Internal users can approve the portal before sending
+- Internal users can send the portal to supplier
+- Internal users can confirm after supplier response
+- Internal users can reject supplier response
+
+Public portal flow:
+- public route /portal/:token
+- no login
+- uses 64-character cryptographically secure token
+- reads no internal comments
+- never exposes observacoes_comprador on the public route
+- supplier fills:
+  - item prices
+  - taxes
+  - freight
+  - payment terms
+  - confirmation
+- supports:
+  - IPI
+  - ICMS
+  - PIS
+  - COFINS
+  - ISS
+  - ST
+  - freight type CIF / FOB
+  - DDL
+- portal statuses:
+  - Aguardando Aprovação Interna
+  - Aprovado Internamente
+  - Enviado ao Fornecedor
+  - Em Preenchimento
+  - Respondido pelo Fornecedor
+  - Em Análise do Comprador
+  - Confirmado pelo Fornecedor
+  - Pedido Recusado
+  - Expirado
+- token expiry must return HTTP 410 Gone
+- already closed portals must return HTTP 423 Locked for new access
+- when supplier confirms, set portal_confirmado=true but do not advance OCC automatically unless documented
+- public route must increment access count
+- internal and public portal actions must trigger webhooks
+- automatic email and WhatsApp notifications via n8n must be supported
+- PDF or printable summary of portal can be generated if needed
+- portais must appear in navigation and dashboard as operational objects
+
+N. DASHBOARD DO FORNECEDOR
+Implement a dedicated supplier dashboard:
+- supplier login uses email + CNPJ + senha
+- separate JWT secret: FORNECEDOR_JWT_SECRET
+- separate auth flow
+- supplier can see:
+  - only authorized OCCs
+  - only authorized historical data
+  - only authorized portals
+  - only permitted modules
+- permissions are granular:
+  - by module
+  - by OCC
+  - by price visibility
+- module permissions:
+  - historico_precos
+  - analises_volume
+  - analises_prazo
+  - occs_concluidas
+  - occs_canceladas
+  - comparativo_precos
+- OCC-specific permissions:
+  - pode_ver
+  - pode_ver_precos
+- supplier portal must support:
+  - list OCCs visible to supplier
+  - OCC detail with restricted timeline and data
+  - historical prices only when authorized
+  - comparisons only when authorized
+  - portals list
+  - portal detail
+- supplier self-registration allowed only if CNPJ already exists in fornecedor table
+- self-registration requires email, CNPJ, senha, confirmar senha
+- if supplier already has account, return conflict
+- when supplier self-registers, create default permissions and notify Admin
+- supplier can reset password through a 6-digit code sent via n8n
+- first access can require password change if pre-created by Admin
+- supplier dashboard must show only what the permissions allow
+- internal Admin dashboard for a supplier must show everything regardless of supplier permission
+
+O. CONFIGURAÇÕES / USUÁRIOS
+Implement admin-only settings:
+- create user
+- edit user
+- activate/deactivate user
+- role assignment
+- permission overrides
+- username availability check
+- password optional on edit if left blank
+- do not allow self-disable
+- do not allow changing the main Admin identity
+- store user management in Supabase
+- preserve history for deactivated users
+- include company data configuration
+- include company logo / metadata settings
+- admin-only access
+
+P. FINANCEIRO E PAGAMENTOS
+Implement a financial module:
+- payment calendar
+- expenses history
+- annual projection
+- top suppliers by value
+- monthly spend chart
+- “se continuar neste ritmo” consumption projection by material
+- payment lines per OCC
+- statuses:
+  - Pendente
+  - Pago
+  - Atrasado
+  - Cancelado
+- each OCC can have N payment lines
+- payment line fields:
+  - description
+  - amount
+  - due date
+  - payment method
+  - status
+  - payment date
+- the calendar must render payment events
+- overdue payments must be visible in dashboard and financial pages
+- export CSV for payment data if implemented
+- financial module must be integrated with OCC and portals
+
+Q. API DESIGN
+Implement REST APIs under /api with consistent JSON response patterns.
+
+Internal auth:
+- POST /api/auth/login
+- POST /api/auth/refresh
+- POST /api/auth/logout
+- GET /api/auth/me
+
+Internal ERP:
+- GET /api/dashboard
+- GET /api/occs
+- GET /api/occs/:id
+- POST /api/occs
+- PUT /api/occs/:id
+- PATCH /api/occs/:id/status
+- POST /api/occs/:id/duplicate
+- DELETE /api/occs/:id
+- GET /api/occs/:id/pdf
+- GET /api/occs/:id/items
+- POST /api/occs/:id/items
+- PUT /api/occs/:id/items/:itemId
+- DELETE /api/occs/:id/items/:itemId
+
+Templates:
+- GET /api/templates
+- GET /api/templates/:id
+- POST /api/templates
+- PUT /api/templates/:id
+- POST /api/templates/:id/use
+- PATCH /api/templates/:id/favorite
+- DELETE /api/templates/:id
+
+Suppliers:
+- GET /api/fornecedores
+- GET /api/fornecedores/:id
+- POST /api/fornecedores
+- PUT /api/fornecedores/:id
+- DELETE /api/fornecedores/:id
+- GET /api/fornecedores/:id/dashboard
+- GET /api/fornecedores/:id/permissoes
+- PUT /api/fornecedores/:id/permissoes
+- GET /api/fornecedores/:id/usuario
+- POST /api/fornecedores/:id/usuario/criar
+- PATCH /api/fornecedores/:id/usuario/toggle-ativo
+
+Supplier auth:
+- POST /api/fornecedor/auth/registrar
+- POST /api/fornecedor/auth/login
+- POST /api/fornecedor/auth/recuperar-senha
+- POST /api/fornecedor/auth/confirmar-reset
+
+Supplier dashboard:
+- GET /api/fornecedor/dashboard
+- GET /api/fornecedor/occs
+- GET /api/fornecedor/occs/:id
+- GET /api/fornecedor/historico-precos
+- GET /api/fornecedor/analises
+- GET /api/fornecedor/portais
+- GET /api/fornecedor/portais/:token
+
+Portal:
+- GET /api/portal
+- POST /api/portal
+- GET /api/portal/:id
+- PATCH /api/portal/:id/aprovar-diretoria
+- PATCH /api/portal/:id/enviar-fornecedor
+- PATCH /api/portal/:id/confirmar
+- PATCH /api/portal/:id/recusar
+- GET /api/public/portal/:token
+- PUT /api/public/portal/:token/responder
+- PUT /api/public/portal/:token/confirmar-pedido
+
+Materials and stock:
+- GET /api/materiais
+- GET /api/materiais/:id
+- POST /api/materiais
+- PUT /api/materiais/:id
+- DELETE /api/materiais/:id
+- GET /api/preco-historico
+- GET /api/preco-historico/:materialId
+- POST /api/preco-historico
+- GET /api/preco-historico/export
+- GET /api/almoxarifado
+- GET /api/almoxarifado/:id
+- GET /api/almoxarifado/:id/estoque
+- GET /api/movimentacao
+- POST /api/movimentacao
+- GET /api/movimentacao/export
+- GET /api/consumo-programado
+- POST /api/consumo-programado
+- PATCH /api/consumo-programado/:id/execute-now
+- GET /api/alertas-estoque
+- POST /api/alertas-estoque
+- PATCH /api/alertas-estoque/:id/dispensar
+- PATCH /api/alertas-estoque/:id/reativar
+
+Quotations and factory requests:
+- GET /api/orcamentos
+- GET /api/orcamentos/:id
+- POST /api/orcamentos
+- PUT /api/orcamentos/:id
+- PATCH /api/orcamentos/:id/status
+- POST /api/orcamentos/:id/pdf
+- GET /api/orcamentos/:id/pdf
+- DELETE /api/orcamentos/:id
+- POST /api/orcamentos/:id/gerar-occ
+- GET /api/pedidos-fabrica
+- GET /api/pedidos-fabrica/:id
+- POST /api/pedidos-fabrica
+- PUT /api/pedidos-fabrica/:id
+- PATCH /api/pedidos-fabrica/:id/status
+- DELETE /api/pedidos-fabrica/:id
+
+Users, settings, and finance:
+- GET /api/usuarios
+- POST /api/usuarios
+- PUT /api/usuarios/:id
+- PATCH /api/usuarios/:id/ativo
+- GET /api/usuarios/check-username
+- GET /api/empresa
+- PUT /api/empresa
+- GET /api/financeiro/projecoes
+- GET /api/financeiro/gastos
+- GET /api/occ-pagamentos
+- POST /api/occ-pagamentos
+- PUT /api/occ-pagamentos/:id
+- PATCH /api/occ-pagamentos/:id/pago
+
+Notifications and webhooks:
+- GET /api/notificacoes
+- POST /api/webhooks/n8n/confirmacao
+- any required webhook route for portal dispatch, supplier registration, supplier reset, and status changes
+
+API RESPONSE STANDARDS
+- Use JSON consistently.
+- Use proper HTTP status codes.
+- Use an error envelope with:
+  - error
+  - code
+  - details
+- Support validation errors with field-level details.
+- Use 401 for auth issues.
+- Use 403 for access denied.
+- Use 404 for not found.
+- Use 409 for conflicts like duplicate CNPJ or CODv2.
+- Use 410 for expired portal tokens.
+- Use 422 for business-rule violations.
+- Use 500 for unexpected errors.
+
+VALIDATION RULES AND LIMITS
+- CNPJ must validate format and check digits.
+- Email must be valid.
+- Phone and WhatsApp must be valid.
+- CEP must be valid.
+- Dates must be ISO compatible on the backend and pt-BR in the UI.
+- Quantity and price decimals must support up to 4 decimal places.
+- Quantities must be greater than zero where applicable.
+- No negative prices or stock.
+- Items per OCC: max 100.
+- Quotation items: support pagination and sensible limits.
+- Text field limits must match documentation:
+  - common text up to 200 chars unless specified otherwise
+  - observations/descriptions up to 1000 chars where documented
+  - comments up to 500 chars
+- Pagination default 20, max 100.
+- PDF max 10MB.
+- OCC, ORC, and PED numbers must be sequential and unique.
+- Token for public portal must be 64-character secure hex token.
+- Refresh tokens should be revocable.
+- Login attempts must be rate-limited.
+- Block invalid IDs before querying.
+
+BUG FIXES THAT MUST BE APPLIED
+- Fix stock being updated at the wrong OCC status.
+- Fix PDF availability so it does not appear in Rascunho.
+- Fix quantity fields that accepted negative numbers.
+- Fix supplier module bugs completely.
+- Fix theme toggle behavior and replace it with fixed dark mode only.
+- Fix any mismatch where the UI shows old names instead of CODv2.
+- Fix missing or broken alerts.
+- Fix any missing audit logging.
+- Fix any inconsistent stock projection behavior.
+- Fix permission leaks in supplier views.
+- Fix internal/public portal data leakage risks.
+
+AUDIT AND TRACEABILITY
+Log the following actions:
+- OCC creation
+- OCC duplication
+- OCC status change
+- PDF generation
+- supplier creation/edit/inactivation
+- material creation/edit/inactivation
+- supplier-material link changes
+- template creation/use/edit
+- quotation creation/update/approval/rejection/PDF upload
+- factory request creation/status changes
+- stock movement insertions
+- consumption schedule execution
+- alert trigger and dismissal
+- portal creation/send/approve/response/confirm/reject
+- supplier registration
+- password reset request/confirmation
+- admin user changes
+
+REQUIRED UI PAGES
+Internal ERP:
+- /app/login
+- /app/dashboard
+- /app/occs
+- /app/occs/:id
+- /app/templates
+- /app/fornecedores
+- /app/fornecedores/:id
+- /app/materiais
+- /app/materiais/:id
+- /app/historico-precos
+- /app/orcamentos
+- /app/orcamentos/:id
+- /app/pedidos-fabrica
+- /app/pedidos-fabrica/:id
+- /app/almoxarifado
+- /app/almoxarifado/:id
+- /app/movimentacao
+- /app/consumo-programado
+- /app/alertas-estoque
+- /app/financeiro
+- /app/configuracoes
+- /app/configuracoes/usuarios
+- /app/configuracoes/empresa
+- /app/portal
+- /app/portal/:id
+
+Supplier portal:
+- /fornecedor/login
+- /fornecedor/registrar
+- /fornecedor/dashboard
+- /fornecedor/occs
+- /fornecedor/occs/:id
+- /fornecedor/historico-precos
+- /fornecedor/analises
+- /fornecedor/portais
+- /fornecedor/portais/:token
+
+Public portal:
+- /portal/:token
+
+DASHBOARD ALERTS THAT MUST EXIST
+- Atrasados
+- Estoque Mínimo
+- Pedido chegando em até 3 dias
+- Orçamento expirando em até 3 dias
+- Pedido da fábrica sem OCC
+- Alerta customizado de estoque
+- Pagamento atrasado
+- Portal vencendo
+- New supplier registration notification
+
+DEFAULT DATA AND SEEDS
+Seed realistic data:
+- Admin Henrique / 777x333
+- multiple users with different roles
+- active and inactive suppliers
+- supplier login accounts for at least one supplier
+- materials with CODv2
+- materials linked to multiple suppliers
+- warehouse sectors
+- OCCs in multiple statuses
+- templates
+- quotations
+- factory requests
+- payment lines
+- stock movements
+- programmed consumption
+- custom stock alerts
+- price history records
+- portal records
+- webhook log records
+- financial projections
+- overdue examples for dashboard testing
+
+PDF REQUIREMENTS
+OCC PDFs must:
+- be generated server-side
+- be downloadable
+- be based on current OCC data
+- include company branding if available
+- include all supplier and item data
+- include totals and observations
+- include signature area
+- include footer with status and OCC number
+- reflect the current state at generation time
+- be logged when generated
+
+Quotation PDFs must:
+- be stored in Supabase Storage when configured
+- support signed URL access
+- be viewable in-browser
+- be removable on delete according to the documented storage behavior
+
+PORTAL AND NOTIFICATION REQUIREMENTS
+- When OCC is created, optionally notify supplier if configured.
+- When portal is sent, trigger n8n webhook.
+- When supplier responds, trigger n8n webhook.
+- When supplier confirms, trigger n8n webhook.
+- When supplier registers, notify Admin.
+- When supplier password reset is requested, send code through n8n.
+- Do not let webhook failure break the main transaction flow.
+- Webhook attempts must be logged.
+- Use Gmail API and WhatsApp via n8n.
+- The webhook delivery status must be recorded in webhook_log.
+
+PERFORMANCE REQUIREMENTS
+- Use React Query cache wisely.
+- Use staleTime for stable data and short polling for dynamic data.
+- Invalidate caches after mutations.
+- Avoid N+1 queries.
+- Add DB indexes for status, supplier, creation date, sector, material, and price history lookups.
+- Paginate list endpoints.
+- Keep PDF generation performant.
+- Keep portal token lookups efficient.
+- Keep supplier permission checks efficient.
+
+DEPLOYMENT REQUIREMENTS
+- Must run in development.
+- Must be ready for Hostinger VPS production deployment.
+- Provide production scripts for:
+  - build
+  - start
+  - PM2
+  - Nginx reverse proxy
+  - HTTPS via Certbot
+- Must support environment variables for:
+  - DATABASE_URL
+  - PORT
+  - NODE_ENV
+  - JWT_SECRET
+  - JWT_EXPIRES_IN
+  - FORNECEDOR_JWT_SECRET
+  - FORNECEDOR_JWT_EXPIRES
+  - N8N_WEBHOOK_URL
+  - N8N_SECRET_KEY
+  - WEBHOOK_SECRET
+  - APP_BASE_URL
+  - SUPABASE_URL
+  - SUPABASE_ANON_KEY
+  - SUPABASE_SERVICE_KEY
+  - SUPABASE_STORAGE_BUCKET
+
+UX / RESPONSIVENESS REQUIREMENTS
+- Fixed dark design only.
+- No light mode.
+- No theme switch.
+- Use cards and tabs for detail screens.
+- Use dense but readable tables.
+- On mobile, prefer card stacks when tables become too wide.
+- Keep touch targets comfortable.
+- Keep forms simple and clear.
+- Make timelines easy to read.
+- Make badges visible and meaningful.
+- Use inline validation.
+- Use proper confirmation dialogs for destructive actions.
+- Support responsive headers, sidebars, bottom nav, drawers, and modals.
+- Keep critical actions accessible on all screens.
+
+ACCEPTANCE CRITERIA
+The implementation is correct only if:
+- Login fully blocks access until authenticated.
+- Internal ERP, supplier dashboard, and public portal all work.
+- OCC lifecycle works end to end.
+- PDFs work.
+- Supplier CNPJ lookup works.
+- Supplier dashboard permissions work.
+- Portal token flow works.
+- Materials with CODv2 work.
+- Multiple suppliers per material work.
+- Warehouse sectors work.
+- Stock movements work.
+- Consumption scheduling works.
+- Custom alerts work.
+- Quotations work with PDF upload and OCC generation.
+- Factory requests work.
+- Financial module works.
+- Dashboard shows operational alerts.
+- Theme is fixed dark industrial only.
+- Build, typecheck, seed, and runtime scripts succeed.
+- The code is organized and ready for production deployment.
+
+FINAL INSTRUCTION
+Build the complete MATERION ERP from the existing codebase, respecting all documented modules, business rules, routes, alerts, permissions, statuses, limits, integrations, and deployment requirements. Do not omit anything. Do not simplify. Do not ask questions. Implement the full system in Portuguese-Brazil UI.
