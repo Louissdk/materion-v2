@@ -1,0 +1,1757 @@
+1. 📄 MATERION_Documentacao_v2.html — Documentação completa reescrita com:
+•	Design profissional dark/industrial com tipografia IBM Plex
+•	13 seções cobrindo tudo: arquitetura, API completa, regras de negócio, limites, bugs corrigidos, segurança, performance e mobile
+•	4 bugs corrigidos documentados (estoque atualizando no status errado, PDF disponível em Rascunho, exclusão sem log, quantidade negativa)
+•	Limites definidos para todos os campos (max 100 itens por OCC, paginação, tamanhos de texto, etc.)
+•	Tabelas de validação Zod, códigos HTTP, transições de status com pré-condições e efeitos
+2. 📋 MATERION_Replit_Prompt_EN.md — Prompt completo em inglês para o Replit com:
+•	Schema Drizzle ORM completo com todas as tabelas
+•	Todas as rotas da API com parâmetros exatos
+•	Regras de negócio detalhadas (transições de status, estoque, CNPJ, PDF)
+•	Schemas Zod prontos para copiar
+•	Geração de número de OCC (OCC-2026-00001)
+•	Cálculo de variação de preço histórico
+•	Guia de design (cores, tipografia, badges)
+•	12 notas de implementação crítica
+•	Seed data especificado (5 fornecedores, 15 materiais, 10 OCCs cobrindo todos os status)
+Como usar o prompt: Cole o conteúdo do .md diretamente no chat do Replit Agent e ele terá tudo que precisa para construir o sistema do zero.
+MATERION — Replit Build Prompt
+Full-Stack Purchase Order Management System (ERP)
+Language: English (system prompt) | UI Language: Portuguese Brazilian (pt-BR)
+________________________________________
+PROJECT OVERVIEW
+Build MATERION, a full-stack industrial ERP for purchase order management. This is a production-quality application with a clean, professional UI in Portuguese Brazilian (pt-BR). The system manages the complete acquisition cycle: from purchase order creation to physical receipt at the warehouse, including supplier management, materials catalog, price history intelligence, and professional PDF generation.
+________________________________________
+TECH STACK (MANDATORY — do not substitute)
+Layer	Technology
+Frontend	React 18 + Vite + TypeScript
+Routing	React Router v6 (SPA)
+Styling	Tailwind CSS + shadcn/ui components
+State / Cache	TanStack React Query v5
+Forms	React Hook Form + Zod resolver
+Backend	Node.js 18+ + Express.js + TypeScript
+ORM	Drizzle ORM
+Database	PostgreSQL (via DATABASE_URL env var)
+Validation	Zod (schemas shared between client and server)
+PDF Generation	jsPDF (client-side) or a server-side Express route returning binary PDF
+Icons	Lucide React
+UI Language	Portuguese Brazilian (pt-BR) — ALL labels, buttons, messages, placeholders
+________________________________________
+PROJECT STRUCTURE
+materion/
+├── client/
+│   └── src/
+│       ├── pages/
+│       │   ├── Dashboard.tsx
+│       │   ├── Occs.tsx              # List + filters
+│       │   ├── OccDetail.tsx         # Full OCC view + timeline
+│       │   ├── OccForm.tsx           # Create / edit OCC
+│       │   ├── Templates.tsx
+│       │   ├── Fornecedores.tsx
+│       │   ├── FornecedorForm.tsx
+│       │   ├── Materiais.tsx
+│       │   ├── MaterialForm.tsx
+│       │   └── HistoricoPrecos.tsx
+│       ├── components/
+│       │   ├── layout/
+│       │   │   ├── Sidebar.tsx       # Desktop fixed sidebar
+│       │   │   ├── Header.tsx        # Mobile header with hamburger
+│       │   │   └── BottomNav.tsx     # Mobile bottom tab bar
+│       │   ├── occ/
+│       │   │   ├── OccCard.tsx
+│       │   │   ├── OccTimeline.tsx
+│       │   │   ├── OccStatusBadge.tsx
+│       │   │   ├── OccItemsTable.tsx
+│       │   │   └── OccPdfButton.tsx
+│       │   └── ui/                   # shadcn/ui primitives
+│       ├── hooks/
+│       │   ├── useOccs.ts
+│       │   ├── useTemplates.ts
+│       │   ├── useFornecedores.ts
+│       │   ├── useMateriais.ts
+│       │   └── useDashboard.ts
+│       └── lib/
+│           ├── api.ts                # Fetch wrapper with error handling
+│           ├── formatters.ts         # Currency (BRL), dates, CNPJ mask
+│           └── constants.ts          # Status list, priority list, units
+├── server/
+│   ├── index.ts                      # Express server entry point
+│   ├── routes/
+│   │   ├── dashboard.ts
+│   │   ├── occs.ts
+│   │   ├── templates.ts
+│   │   ├── fornecedores.ts
+│   │   ├── materiais.ts
+│   │   └── precoHistorico.ts
+│   ├── services/
+│   │   ├── occService.ts             # Business logic separated from routes
+│   │   ├── pdfService.ts
+│   │   └── estoqueService.ts
+│   ├── middleware/
+│   │   ├── errorHandler.ts
+│   │   └── validateRequest.ts        # Zod middleware
+│   └── db/
+│       ├── schema.ts                 # Drizzle schema
+│       ├── seed.ts                   # Sample data
+│       └── connection.ts             # PostgreSQL pool
+└── shared/
+    ├── types.ts                      # TypeScript types
+    └── schemas.ts                    # Zod schemas (used by both sides)
+________________________________________
+DATABASE SCHEMA (Drizzle ORM — PostgreSQL)
+// shared/schemas.ts — implement these tables
+
+// suppliers
+export const fornecedores = pgTable('fornecedores', {
+  id: serial('id').primaryKey(),
+  razaoSocial: varchar('razao_social', { length: 200 }).notNull(),
+  nomeFantasia: varchar('nome_fantasia', { length: 150 }),
+  cnpj: varchar('cnpj', { length: 18 }).notNull().unique(),
+  email: varchar('email', { length: 150 }),
+  telefone: varchar('telefone', { length: 20 }),
+  whatsapp: varchar('whatsapp', { length: 20 }),
+  endereco: text('endereco'),
+  cidade: varchar('cidade', { length: 100 }),
+  estado: varchar('estado', { length: 2 }),
+  cep: varchar('cep', { length: 10 }),
+  observacoes: text('observacoes'),
+  ativo: boolean('ativo').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// materials catalog
+export const materiais = pgTable('materiais', {
+  id: serial('id').primaryKey(),
+  nome: varchar('nome', { length: 200 }).notNull(),
+  codigo: varchar('codigo', { length: 50 }).notNull().unique(),
+  categoria: varchar('categoria', { length: 100 }),
+  unidade: varchar('unidade', { length: 20 }).notNull().default('un'),
+  estoqueAtual: decimal('estoque_atual', { precision: 12, scale: 4 }).default('0').notNull(),
+  estoqueMinimo: decimal('estoque_minimo', { precision: 12, scale: 4 }).default('0').notNull(),
+  estoqueProjetado: decimal('estoque_projetado', { precision: 12, scale: 4 }).default('0'),
+  precoReferencia: decimal('preco_referencia', { precision: 12, scale: 4 }),
+  descricao: text('descricao'),
+  ativo: boolean('ativo').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// purchase orders
+export const occs = pgTable('occs', {
+  id: serial('id').primaryKey(),
+  numero: varchar('numero', { length: 20 }).notNull().unique(), // OCC-2026-00001
+  fornecedorId: integer('fornecedor_id').references(() => fornecedores.id).notNull(),
+  status: varchar('status', { length: 50 }).notNull().default('Rascunho'),
+  prioridade: varchar('prioridade', { length: 20 }).notNull().default('Normal'),
+  dataEntrega: date('data_entrega'),
+  observacoes: text('observacoes'),
+  totalValor: decimal('total_valor', { precision: 14, scale: 2 }).default('0'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// OCC line items
+export const occItens = pgTable('occ_itens', {
+  id: serial('id').primaryKey(),
+  occId: integer('occ_id').references(() => occs.id, { onDelete: 'cascade' }).notNull(),
+  materialId: integer('material_id').references(() => materiais.id).notNull(),
+  quantidade: decimal('quantidade', { precision: 12, scale: 4 }).notNull(),
+  precoUnitario: decimal('preco_unitario', { precision: 12, scale: 4 }).default('0'),
+  unidade: varchar('unidade', { length: 20 }).notNull(),
+  subtotal: decimal('subtotal', { precision: 14, scale: 2 }).default('0'),
+});
+
+// OCC status history / audit log
+export const occTimeline = pgTable('occ_timeline', {
+  id: serial('id').primaryKey(),
+  occId: integer('occ_id').references(() => occs.id, { onDelete: 'cascade' }).notNull(),
+  statusAnterior: varchar('status_anterior', { length: 50 }),
+  statusNovo: varchar('status_novo', { length: 50 }).notNull(),
+  comentario: text('comentario'),
+  usuario: varchar('usuario', { length: 100 }).default('Sistema'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// reusable templates
+export const templates = pgTable('templates', {
+  id: serial('id').primaryKey(),
+  nome: varchar('nome', { length: 200 }).notNull(),
+  descricao: text('descricao'),
+  tipo: varchar('tipo', { length: 50 }).default('Padrão'), // Recorrente | Urgente | Padrão | Personalizado
+  favorito: boolean('favorito').default(false).notNull(),
+  contagemUso: integer('contagem_uso').default(0).notNull(),
+  fornecedorId: integer('fornecedor_id').references(() => fornecedores.id),
+  itens: jsonb('itens').default('[]'), // array of { materialId, quantidade, unidade }
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// price history (auto-recorded on OCC finalization)
+export const precoHistorico = pgTable('preco_historico', {
+  id: serial('id').primaryKey(),
+  materialId: integer('material_id').references(() => materiais.id).notNull(),
+  fornecedorId: integer('fornecedor_id').references(() => fornecedores.id).notNull(),
+  occId: integer('occ_id').references(() => occs.id),
+  preco: decimal('preco', { precision: 12, scale: 4 }).notNull(),
+  quantidade: decimal('quantidade', { precision: 12, scale: 4 }),
+  variacao: decimal('variacao', { precision: 8, scale: 2 }), // % change vs last price
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+________________________________________
+API ROUTES (Express — all under /api prefix)
+Dashboard
+GET  /api/dashboard           → { totalOccs, occsPorStatus, totalFornecedores, totalMateriais, orcensRecentes, alertasEstoque }
+OCCs
+GET    /api/occs              → list with ?status=&fornecedorId=&prioridade=&de=&ate=&page=&limit=20
+GET    /api/occs/:id          → full OCC with items + timeline
+POST   /api/occs              → create OCC → body: { fornecedorId, prioridade, dataEntrega, observacoes, itens[] }
+PUT    /api/occs/:id          → update general data (only Rascunho or Em Negociação)
+PATCH  /api/occs/:id/status   → body: { status, comentario } — validates transition rules
+POST   /api/occs/:id/duplicate → copy OCC as new Rascunho
+DELETE /api/occs/:id          → delete (only Rascunho status)
+GET    /api/occs/:id/pdf      → returns binary PDF (Content-Type: application/pdf)
+OCC Items
+GET    /api/occs/:id/items
+POST   /api/occs/:id/items           → { materialId, quantidade, precoUnitario, unidade }
+PUT    /api/occs/:id/items/:itemId
+DELETE /api/occs/:id/items/:itemId   → only in Rascunho or Em Negociação
+Templates
+GET    /api/templates
+GET    /api/templates/:id
+POST   /api/templates
+PUT    /api/templates/:id
+POST   /api/templates/:id/use        → creates OCC from template, increments contagemUso
+PATCH  /api/templates/:id/favorite   → { favorito: boolean }
+DELETE /api/templates/:id
+Suppliers (Fornecedores)
+GET    /api/fornecedores             → ?ativo=true
+GET    /api/fornecedores/:id         → with linked OCCs
+POST   /api/fornecedores             → validates unique CNPJ + check digit algorithm
+PUT    /api/fornecedores/:id
+DELETE /api/fornecedores/:id         → soft delete (ativo = false)
+Materials (Materiais)
+GET    /api/materiais                → ?categoria=&search=&estoqueAlerta=true
+GET    /api/materiais/:id            → with price history
+POST   /api/materiais
+PUT    /api/materiais/:id
+DELETE /api/materiais/:id            → blocked if linked to active OCC
+Price History (Histórico de Preços)
+GET    /api/preco-historico          → ?materialId=&fornecedorId=&de=&ate=
+GET    /api/preco-historico/:materialId
+POST   /api/preco-historico          → manual price entry
+GET    /api/preco-historico/export   → CSV export
+________________________________________
+BUSINESS RULES (CRITICAL — implement exactly)
+OCC Status Flow
+The 10 statuses must follow this strict sequence. Skipping steps is blocked:
+Rascunho → Enviada → Em Negociação → Respondida → Aprovada → Comprada → Em Produção → Em Rota → Recebida → Finalizada
+Transition rules:
+•	Rascunho → Enviada: requires ≥ 1 item with quantidade > 0
+•	Respondida → Aprovada: requires all items to have precoUnitario > 0
+•	Aprovada → Comprada: triggers update of estoqueProjetado on all materials in the OCC
+•	Em Rota → Recebida: requires confirmed received quantity, updates estoqueAtual
+•	Recebida → Finalizada: auto-creates precoHistorico records for each item
+•	Going back 1 step is allowed (except from Aprovada forward, which needs confirmation)
+•	Invalid transitions return HTTP 422 with explanation
+Items
+•	Min 1 item to advance from Rascunho
+•	Items must reference a valid material in the catalog
+•	Quantity > 0 (min: 0.0001)
+•	Price can be 0 in Rascunho, but must be > 0 in Aprovada+
+•	Max 100 items per OCC
+•	Remove items only in Rascunho or Em Negociação
+Suppliers
+•	CNPJ must be unique — return HTTP 409 on duplicate
+•	Validate CNPJ check digit (mod-11 algorithm) on server
+•	Inactive supplier cannot be linked to new OCCs (HTTP 422)
+•	Soft delete only — never physically delete supplier records
+•	Block inactivation if supplier has active OCCs
+Stock
+•	estoqueProjetado: updated when OCC reaches "Aprovada"
+•	estoqueAtual: updated when OCC reaches "Recebida" (with confirmed quantity)
+•	Dashboard shows alert when estoqueAtual <= estoqueMinimo
+PDF
+•	Available from status "Enviada" onward
+•	Blocked in Rascunho (HTTP 422)
+•	Must include: OCC number/date, supplier full data, items table, totals, observations, signature section
+OCC Numbering
+•	Auto-generate sequential number: OCC-YYYY-NNNNN (e.g., OCC-2026-00001)
+Price History
+•	Auto-recorded only when OCC reaches "Finalizada"
+•	Include variacao field: percentage change vs previous price for same material+supplier
+________________________________________
+UI REQUIREMENTS
+Layout
+•	Desktop: Fixed left sidebar (240px) with navigation, main content area
+•	Mobile: Hidden sidebar accessed via hamburger button + bottom tab bar for main navigation
+•	Tablet: Collapsible sidebar
+Sidebar Navigation (in order)
+1.	📊 Dashboard
+2.	📋 Ordens de Compra
+3.	🗂️ Templates
+4.	🏭 Fornecedores
+5.	📦 Materiais
+6.	📈 Histórico de Preços
+Dashboard Page
+Show these cards:
+•	Total de OCCs (with trend)
+•	OCCs por Status (visual breakdown — clickable to filter)
+•	Total de Fornecedores Ativos
+•	Total de Materiais
+•	Últimas 10 OCCs (with status badge + link to detail)
+•	Alertas de Estoque Mínimo (materials below minimum)
+OCC List Page
+•	Table/card list with: Número, Fornecedor, Prioridade badge, Status badge, Data criação, Valor Total, Actions
+•	Filters: Status (multi-select), Fornecedor, Prioridade, Período (date range)
+•	Sort by: Data criação, Data entrega, Valor, Número
+•	"Nova OCC" button → modal to choose: Do zero | Duplicar | Usar Template
+•	Pagination (20 per page)
+OCC Detail Page
+•	Header: OCC number, supplier name, status badge, priority badge, action buttons
+•	Tabs or sections: Itens | Timeline | Dados Gerais
+•	Items table: Material code + name, Qty, Unit, Unit price (BRL), Subtotal. Show last price and current stock as hints
+•	Timeline: vertical list of all status changes with: icon, status, timestamp, user, comment
+•	Status action button: prominent "Avançar Status" button showing the next status + modal with optional comment
+•	"Exportar PDF" button (visible from status Enviada+)
+•	"Duplicar", "Salvar como Template" in actions menu
+OCC Form
+•	Supplier dropdown (searchable, shows only active)
+•	Priority select: Baixa | Normal | Alta | Urgente (with color coding)
+•	Target delivery date picker
+•	General observations textarea
+•	Items section: searchable material selector → auto-fill last price and current stock as hints → qty input → price input
+•	Running total at bottom
+Status Badges (color-coded)
+Rascunho       → gray
+Enviada        → blue
+Em Negociação  → yellow
+Respondida     → orange
+Aprovada       → green
+Comprada       → cyan
+Em Produção    → purple
+Em Rota        → pink
+Recebida       → emerald
+Finalizada     → slate
+Priority Badges
+Baixa    → gray
+Normal   → blue
+Alta     → orange
+Urgente  → red (with pulse animation)
+Mobile UX
+•	All tap targets ≥ 44px height
+•	Swipe on OCC cards for quick actions
+•	Pull-to-refresh on OCC list
+•	Skeleton loading states (not spinners)
+•	Inline field validation errors (not just toast)
+•	Toast notifications for async operations
+•	Forms in single column on mobile
+•	Tables collapse to stacked cards on mobile
+________________________________________
+ERROR HANDLING
+Standard error response format
+{
+  "error": "Mensagem de erro legível em pt-BR",
+  "code": "VALIDATION_ERROR | NOT_FOUND | CONFLICT | FORBIDDEN | INTERNAL",
+  "details": [{ "field": "cnpj", "message": "CNPJ inválido" }]
+}
+HTTP codes
+•	200: success (GET, PUT, PATCH)
+•	201: created (POST)
+•	204: deleted (DELETE)
+•	400: validation error (Zod)
+•	404: not found
+•	409: conflict (duplicate CNPJ or material code)
+•	422: business rule violation (inactive supplier, invalid status transition, PDF in Rascunho)
+•	500: internal server error
+________________________________________
+SEED DATA (npm run db:seed)
+Include realistic sample data:
+•	5 fornecedores (3 ativos, 2 inativos)
+•	15 materiais across 4 categories (Fixadores, Elétrico, Hidráulico, Ferramentas)
+•	10 OCCs in various statuses (cover all 10 statuses)
+•	3 templates (Recorrente, Urgente, Padrão)
+•	Price history for the last 6 months on 5 materials
+•	Timeline entries for each OCC
+________________________________________
+VALIDATIONS (Zod — shared schemas)
+// All of these go in shared/schemas.ts
+
+const occStatusEnum = z.enum([
+  'Rascunho', 'Enviada', 'Em Negociação', 'Respondida', 'Aprovada',
+  'Comprada', 'Em Produção', 'Em Rota', 'Recebida', 'Finalizada'
+]);
+
+const prioridadeEnum = z.enum(['Baixa', 'Normal', 'Alta', 'Urgente']);
+
+const tipoTemplateEnum = z.enum(['Recorrente', 'Urgente', 'Padrão', 'Personalizado']);
+
+const createOccSchema = z.object({
+  fornecedorId: z.number().int().positive(),
+  prioridade: prioridadeEnum.default('Normal'),
+  dataEntrega: z.string().date().optional(),
+  observacoes: z.string().max(1000).optional(),
+  itens: z.array(z.object({
+    materialId: z.number().int().positive(),
+    quantidade: z.number().min(0.0001),
+    precoUnitario: z.number().min(0).default(0),
+    unidade: z.string().max(20),
+  })).max(100).optional().default([]),
+});
+
+const createFornecedorSchema = z.object({
+  razaoSocial: z.string().min(1).max(200),
+  nomeFantasia: z.string().max(150).optional(),
+  cnpj: z.string().regex(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/, 'Formato inválido: XX.XXX.XXX/XXXX-XX'),
+  email: z.string().email().max(150).optional().or(z.literal('')),
+  telefone: z.string().max(20).optional(),
+  whatsapp: z.string().max(20).optional(),
+  endereco: z.string().optional(),
+  cidade: z.string().max(100).optional(),
+  estado: z.string().length(2).optional(),
+  cep: z.string().regex(/^\d{5}-\d{3}$/).optional().or(z.literal('')),
+  observacoes: z.string().max(1000).optional(),
+});
+
+const createMaterialSchema = z.object({
+  nome: z.string().min(1).max(200),
+  codigo: z.string().min(1).max(50),
+  categoria: z.string().max(100).optional(),
+  unidade: z.string().max(20).default('un'),
+  estoqueAtual: z.number().min(0).default(0),
+  estoqueMinimo: z.number().min(0).default(0),
+  precoReferencia: z.number().min(0).optional(),
+  descricao: z.string().max(1000).optional(),
+});
+
+const patchStatusSchema = z.object({
+  status: occStatusEnum,
+  comentario: z.string().max(500).optional(),
+});
+________________________________________
+LIMITS
+Entity	Limit
+Items per OCC	Max 100
+Text fields	Max 200 chars
+Observations / descriptions	Max 1000 chars
+Status comment	Max 500 chars
+OCC list page size	Default 20, max 100
+Price history displayed	50 per page (paginated)
+Decimal precision	4 decimal places
+________________________________________
+CURRENCY FORMATTING
+•	Use BRL (Brazilian Real): R$ 1.234,56 (period as thousands separator, comma as decimal)
+•	All price fields stored as decimal strings in PostgreSQL
+•	Format with Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+________________________________________
+OCC NUMBER GENERATION
+// In server — generate on creation
+async function generateOccNumber(): Promise<string> {
+  const year = new Date().getFullYear();
+  const lastOcc = await db.select().from(occs)
+    .where(sql`numero LIKE ${`OCC-${year}-%`}`)
+    .orderBy(desc(occs.id)).limit(1);
+  const lastNum = lastOcc[0] ? parseInt(lastOcc[0].numero.split('-')[2]) : 0;
+  return `OCC-${year}-${String(lastNum + 1).padStart(5, '0')}`;
+}
+________________________________________
+PDF GENERATION
+Generate PDFs server-side via the GET /api/occs/:id/pdf route. The PDF must include:
+1.	Header: "MATERION" logo text + "Ordem de Compra" title + OCC number + generation date
+2.	OCC Info table: Number, Status, Priority, Creation date, Target delivery date
+3.	Supplier Info box: Full name, CNPJ, address, phone, email
+4.	Items table with columns: Código | Descrição | Qtd | Un | Preço Unit. | Subtotal
+5.	Totals section: Subtotal, any applicable taxes, Total Geral
+6.	Observations box (if not empty)
+7.	Signature section: "Comprador: ___________" | "Data: ___________" | "Aprovador: ___________"
+8.	Footer: OCC number + Status + "MATERION ERP © 2026"
+Use jsPDF on the client triggered by a button OR implement as a server route returning binary:
+// server route
+app.get('/api/occs/:id/pdf', async (req, res) => {
+  const occ = await getOccWithDetails(req.params.id);
+  if (occ.status === 'Rascunho') return res.status(422).json({ error: 'PDF não disponível em Rascunho' });
+  const pdfBuffer = await generatePdf(occ); // implement with pdfkit or jspdf-node
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="OCC-${occ.numero}.pdf"`);
+  res.send(pdfBuffer);
+});
+________________________________________
+PRICE HISTORY INTELLIGENCE
+When a user adds an item to an OCC, the system should:
+1.	Query precoHistorico for the most recent price of that material from the selected supplier
+2.	Auto-fill the precoUnitario field with that value
+3.	Show a hint: "Último preço: R$ X,XX (DD/MM/YYYY)"
+4.	Show current stock: "Estoque: X.XX un"
+On the Price History page:
+•	Show percentage variation variacao with color: green for decrease, red for increase
+•	Allow filtering by material, supplier, and date range
+•	"Exportar CSV" button calls GET /api/preco-historico/export
+________________________________________
+ENVIRONMENT VARIABLES
+DATABASE_URL=postgresql://user:password@host:5432/materion
+PORT=5000
+NODE_ENV=development
+SESSION_SECRET=your-secret-key-here
+ALLOWED_ORIGINS=http://localhost:5173
+________________________________________
+PACKAGE.JSON SCRIPTS
+{
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite",
+    "build": "tsc && vite build",
+    "start": "node dist/server/index.js",
+    "db:push": "drizzle-kit push",
+    "db:seed": "tsx server/db/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:reset": "tsx server/db/reset.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}
+________________________________________
+DESIGN GUIDELINES
+Color Palette
+Background: #0f172a (slate-900)
+Surface:    #1e293b (slate-800)
+Border:     #334155 (slate-700)
+Primary:    #3b82f6 (blue-500)
+Success:    #10b981 (emerald-500)
+Warning:    #f59e0b (amber-500)
+Danger:     #ef4444 (red-500)
+Text:       #f1f5f9 (slate-100)
+Muted:      #94a3b8 (slate-400)
+Typography
+•	Font: Inter (Google Fonts) — system fallback: system-ui
+•	Headings: font-semibold, tracking-tight
+•	Monospace (OCC numbers, codes): font-mono
+•	Body: font-normal, leading-relaxed
+Component Style
+•	Rounded corners: rounded-lg (8px)
+•	Cards: subtle border + shadow
+•	Buttons: solid primary, outline secondary, ghost tertiary
+•	Status badges: colored dot + pill shape
+•	Tables: zebra striping, hover highlight
+•	Forms: floating labels or clear label above field
+________________________________________
+IMPORTANT IMPLEMENTATION NOTES
+1.	Shared Zod schemas: Import the SAME schema in both client (form validation) and server (API validation). A change in one place propagates everywhere.
+2.	React Query cache invalidation: After every mutation (create/update/delete), invalidate the related query keys to keep the UI in sync without manual refresh.
+3.	Optimistic updates: For status transitions, update the UI immediately and rollback on error to feel fast.
+4.	OCC duplication: Copy fornecedorId, prioridade, observacoes, and all items. Do NOT copy status (always starts as Rascunho), numero, or dates.
+5.	Template usage: When creating OCC from template, pre-fill all fields but let user edit before saving. Increment contagemUso only after the OCC is actually saved.
+6.	Stock update atomicity: Wrap stock updates in a database transaction to prevent partial updates.
+7.	CNPJ validation: Implement the full mod-11 check digit algorithm on the server. The frontend can do format masking only.
+8.	Price history variação calculation:
+9.	const previousPrice = await getLastPrice(materialId, fornecedorId);
+10.	const variacao = previousPrice > 0 
+11.	  ? ((newPrice - previousPrice) / previousPrice) * 100 
+12.	  : null;
+13.	Responsive tables: On mobile, render OCC rows as cards (stacked key-value pairs) instead of wide tables.
+14.	Loading states: Always show skeleton screens (not loading spinners) for list and detail pages.
+15.	Error boundaries: Wrap each page in a React Error Boundary with a friendly pt-BR error message and retry button.
+16.	Form auto-save draft: Consider saving OCC draft to localStorage on field change to prevent data loss on accidental navigation (optional enhancement).
+________________________________________
+DELIVERABLE
+A fully functional, production-quality web application running on Replit with:
+•	✅ All 6 modules working (Dashboard, OCCs, Templates, Fornecedores, Materiais, Histórico de Preços)
+•	✅ Complete OCC lifecycle with all 10 statuses and enforced transitions
+•	✅ Professional PDF generation
+•	✅ Price history auto-recording on finalization
+•	✅ Stock management (projected + real)
+•	✅ Template system with usage counting and favorites
+•	✅ Responsive layout (mobile-first)
+•	✅ Seed data loaded and visible on first run
+•	✅ All text in Portuguese Brazilian (pt-BR)
+•	✅ Proper error handling and validation on all endpoints
+________________________________________
+MATERION ERP — Build Prompt v2.0 — May 2026
+Quero uma api para puxar os dados dos fornecedores pelo CNPJ e se você achar que mais em algum campo exige api e que otimizaria o trabalho colocando uma pode colocar na documentação também. Preciso que o sistema na parte de nome/descrição dos itens ele coloque uma celula para eu preencher de forma básica como CODv2 que representaria aquele item e acompanharia o preço dele durante a toda a história dele, fora fazer a integração no supabase que nesse caso precisamos criar todas as tabelas antes de mandar para o replit para ele me dar o resultado já com tudo conectado nas tabelas e preciso que essa parte do supabase de criar tabelas e todas as instâncias que precisam ser criadas lá você me passe em um bloco de texto separado da documentação para eu fazer, aí após eu criar tudo correto no supabase nós vamos terminar a documentação com todas as credencias corretas .
+Após criar o app no replit vou passar tudo para um VPS da hostinger Nos modelos e funcionalidade senti falta de uma parte de almoxarifado dividido por setores e a parte de "movimentação"/"status" onde eu atualizo as ordem de compras, orçamentos, pedidos da fábrica e etc. E na parte de material quero que seja possível eu colocar os fornecedores que vendem aquele material, a maioria tem mais de um que me fornece o mesmo material eu quero ter a possibilidade de poder colocar os fornecedores que vendem aquele material, com o preço de cada e prazo médio de cada um, e tudo vai ficar salvo no item criado e vai mostrar a data da última atualização que eu fiz desse dados e esses dados podem ser editados posteriormente Na parte de fluxo operacional da occ senti falta de um status de atrasado que vai me notificar se a data que eu coloquei do pedido que comprei passar do prazo ele gera um aviso no dashborad principal dizendo que tal material está atrasado, fora outros avisos dizendo que tal material está acabando ou que falta 3 dias para tal material chegar Quero ter uma parte de pedidos comprado e outra parte de orçamentos feitos onde eu anexo cada PDF de orçamento realizado, mas não fechado e orçamento feitos e aprovados para ficar guardado no meu sistema pessoal e podendo colocar uma descrição de valores, itens, data cotada, e etc coloque outras coisas que vão ser mais relevantes também Quero uma parte de login com nome de usuário e senha, e que possa ser editável nas configurações de usuário com o modo ADM ativado, por hora faça o nome de usuário ser "Henrique" e senha "777x333" e sem os dados corretos de login não poderá ver nada do sistema e eu e somente eu posso criar mais usuários e senhas com limitações, como poder ver somente pedidos da fábrica, status do pedido da fábrica, status de compras, status de pedidos a chegar, status de pedidos cotados e todas as outras funções.
+Gostei de absolutamente tudo pode deixar tudo só vamos acrescentar mais esses detalhes
+
+Continue The user wants me to continue exploring the existing codebase and then build out the MATERION ERP system. Let me continue examining the existing code to understand what's already been built and what needs to be done. Let me look at the existing files more thoroughly - the server-side code, the existing pages, schemas, etc. Let me continue exploring the existing codebase to understand what's already built and what needs work. Now let me look at the existing routes, pages and key frontend files to understand what works and what's missing: Now let me look at some more key files - the layout, the API client, and the OCC detail page: Let me check the OpenAPI spec that drives the auto-generated client, and the existing OCC detail page: I now have a thorough understanding of the existing codebase. This is a Replit-structured pnpm monorepo with auto-generated API clients from OpenAPI specs. The existing system has a partially-working implementation but with many gaps vs the spec. Let me create the implementation plan. I've created the implementation plan. Here are the key decisions I need your input on before proceeding: PostgreSQL — Do you have a local PostgreSQL instance, or should I set up with Docker/alternative? Scope — The existing codebase has a fundamentally different data model (6 statuses vs 10, missing tables/columns, extra tables like empresas/setores/categorias). I recommend Option A: full rebuild within the existing monorepo structure (rewriting schemas, routes, and pages), as the existing auto-generated API layer and different data model make incremental changes harder. The shadcn/ui components and infrastructure would be preserved. Seed data — Should I also create db:reset (drop + recreate) scripts alongside db:seed? Please review the plan and let me know your decisions so I can start building. The plan has been approved. Let me start executing. First, I'll create the task tracker and begin with Phase 1. Now let me check what shadcn/ui components are already available: Good. I have a full picture of the codebase. Now let me start building. I'll work through the phases systematically, starting with the database schema and shared layers, then the backend, then frontend. Let me begin: Phase 1 schemas done. Now let me build the backend. I'll start by completely rewriting the API server with all the business logic: Now let me write the big files - the OCC routes with all business logic, and the other routes: Now let me create the PDF generator and the seed data: Now let me start the frontend rewrite. First the core utility files, then hooks, then pages: Now let me create the manual API hooks: Now let me create the React Query hooks: Now let me rewrite the frontend pages. Starting with the App and Layout: Now the Dashboard page: Now the OCC list page: Now the OCC detail page - the most complex component: Now the remaining pages - Fornecedores, Materiais, Templates, and Histórico de Preços: Now let me create the 404 page and check if there are any missing pieces, then let me try to build: Let me now check if there's a health route and the db export: The health route imports from @workspace/api-zod which won't work with our new schema. Let me fix it: Now let me check if there are any old route files that might get imported and cause issues: Implementation Plan Task fornecedores.ts materiais.ts occs.ts templates.ts historico_precos.ts index.ts app.ts errorHandler.ts occs.ts fornecedores.ts templates.ts precoHistorico.ts dashboard.ts index.ts pdfGenerator.ts constants.ts formatters.ts api.ts useApi.ts App.tsx layout.tsx dashboard.tsx occs.tsx occ-detail.tsx fornecedores.tsx materiais.tsx templates.tsx historico-precos.tsx not-found.tsx health.ts 12:18 AM Continue 12:35 AM Continue Continue seed.ts 12:37 AM Continue 12:42 AM Continue I've successfully completely rebuilt the MATERION ERP system! All of the complex business logic requested in the project spec has been implemented, directly inside your existing monorepo. Here is a summary of the accomplishments: 10-Step Status Flow: Rewrote the OCC database schema and backend logic to enforce the strict 10-status sequence (Rascunho to Finalizada), with built-in validation preventing invalid jumps. Stock Management: The database now automatically tracks estoqueAtual and estoqueProjetado. Approving an OCC increases projected stock, and receiving it updates actual stock. Price History Intelligence: When an OCC is marked as "Finalizada", the system automatically captures the price paid, calculates the percentage variation (increase/decrease) compared to the last time you bought from that supplier, and saves it to the preco_historico table. Professional PDF Generation: Implemented a server-side PDF generator that builds a clean, printable document containing all order details, totals, and a signature area. UI & Localization: Built out 6 brand new pages (Dashboard, OCCs, OCC Detail, Fornecedores, Materiais, Templates, and Histórico de Preços) using React, Tailwind, and shadcn/ui. The entire UI uses Brazilian Portuguese (pt-BR) and natively formats numbers as BRL currency and local dates. Robust Validation: Implemented Mod-11 CNPJ validation for suppliers, stopping invalid or duplicate registrations. Infrastructure: Created a docker-compose.yml for you to quickly spin up a PostgreSQL instance, and built a comprehensive seed.ts script to populate your app with sample materials, active/inactive suppliers, templates, and pre-filled OCCs. I have summarized the changes, architecture details, and how to run the project in a detailed walkthrough document. You can review everything I've done in the walkthrough.md document here: walkthrough.md Next Steps to Run Locally Because you are on Windows, pnpm workspace scripts can sometimes throw ignored build warnings. I've added a .env and a docker-compose.yml to the root folder to help. To start testing: Run docker-compose up -d to start the PostgreSQL database. Run npm run seed inside lib/db to populate the data. Run npm run dev to start the application! Let me know if you would like to test the application together or if you need any adjustments to the UI colors or logic flow! Walkthrough package.json package.json .env docker-compose.yml 12:42 AM
+continue, eu mandei o prompt do materion replit prompt en para o antigravity usando o oppus ai os créditos acabaram e eu fui para o gemini e essa foi a resposta deles, tive que mudar do replit pois o projeto ficou muito grande para continuar por lá e meus créditos do replit tinham acabado, e a parte de fornecedores ficou bugada e mudar o tema com cores não esta funcionando mais so muda entre dark e branco então adicione isso na documentação também e eu quero que as cores sejam fortes e escuras e que fiquem em voltas das celulas e quero que seja melhorado o UI e UX do sistema por completo. e vamos fazer a parte do supabase para mandar a documentação completa para o antigravity
+🗄️ PASSO 1 — Supabase SQL (faça primeiro)
+Arquivo: MATERION_Supabase_SQL_v4.sql
+1.	Abra o painel do Supabase → SQL Editor
+2.	Cole todo o conteúdo do SQL e clique Run
+3.	Verifique a query de confirmação no final — deve retornar 18 tabelas
+4.	Vá em Storage → New Bucket → nome: orcamentos-pdfs → Private → max 10MB → somente PDF
+5.	Vá em Settings → API e anote as 4 credenciais (DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY)
+O SQL é idempotente — pode re-executar sem medo, ele dropa e recria tudo limpo.
+________________________________________
+🤖 PASSO 2 — Prompt para o Antigravity
+Arquivo: MATERION_Antigravity_Prompt_v4.md
+Cole o conteúdo inteiro no Antigravity. O prompt já inclui:
+•	✅ Fix do bug de Fornecedores — reescrita completa com CNPJ auto-fill via BrasilAPI proxy
+•	✅ Tema dark industrial fixo — sem toggle, cores fortes (#0a0c12 bg, bordas coloridas em cada card/célula/tabela)
+•	✅ Sistema de design completo — paleta de cores, Tailwind config, padrões de componente com border-l-4 e border-t-2 coloridas
+•	✅ Todos os 10 módulos incluindo Almoxarifado, Movimentação, Orçamentos, Pedidos da Fábrica
+•	✅ Login JWT com usuário Henrique / 777x333
+•	✅ VPS Hostinger — comandos PM2 + Nginx incluídos
+•	✅ Tabelas já existem no Supabase — o prompt instrui a NÃO recriar
+________________________________________
+📋 PASSO 3 — Após o Antigravity terminar
+Me passa as credenciais do Supabase que eu termino a documentação v3 com os dados reais preenchidos e você terá a versão final para arquivar.
+
+MATERION ERP — MASTER BUILD PROMPT v4.0
+Target AI: Antigravity / Claude Opus
+Project: Full-Stack Industrial ERP — Purchase Orders, Warehouse, Quotations, Factory Orders
+UI Language: Portuguese Brazilian (pt-BR) | Dev Language: English
+Database: Supabase (PostgreSQL) — ALL TABLES ALREADY CREATED IN SUPABASE
+Deploy: VPS Hostinger (via PM2 + Nginx)
+________________________________________
+CRITICAL CONTEXT — READ FIRST
+This is a continuation of an existing project. A previous AI (Gemini) partially implemented this system with the following known bugs and issues that MUST be fixed:
+1.	Fornecedores (Suppliers) module is BROKEN — the entire supplier management screen has bugs. Needs complete rewrite.
+2.	Theme/color system is broken — only switches between dark and white. The real design requires a dark industrial theme with strong accent colors on cell borders. The toggle system must be removed and replaced with a fixed dark theme.
+3.	The project grew too large for Replit — we are now in Antigravity with a fresh environment. Build from scratch using the existing Supabase database (tables already exist — do NOT recreate them).
+4.	UI/UX needs complete redesign — the current implementation is plain and generic. Needs strong dark theme with colored borders on cards/cells/tables.
+________________________________________
+TECH STACK (MANDATORY — do not substitute)
+Layer	Technology
+Frontend	React 18 + Vite + TypeScript
+Routing	React Router v6 (SPA)
+Styling	Tailwind CSS + shadcn/ui
+State/Cache	TanStack React Query v5
+Forms	React Hook Form + Zod resolver
+Backend	Node.js 18+ + Express.js + TypeScript
+ORM	Drizzle ORM (connect to existing Supabase tables)
+Database	Supabase PostgreSQL — tables ALREADY EXIST
+Auth	JWT (jsonwebtoken) + bcrypt
+Storage	Supabase Storage (bucket: orcamentos-pdfs)
+PDF	PDFKit (server-side, Node.js)
+Validation	Zod — shared schemas (client + server)
+Icons	Lucide React
+Charts	Recharts
+File Upload	Multer (server-side)
+HTTP Client	Axios (frontend)
+________________________________________
+ENVIRONMENT VARIABLES
+env
+# Supabase
+DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[REF].supabase.co:5432/postgres
+SUPABASE_URL=https://[REF].supabase.co
+SUPABASE_ANON_KEY=[anon key]
+SUPABASE_SERVICE_KEY=[service_role key]
+SUPABASE_STORAGE_BUCKET=orcamentos-pdfs
+
+# Auth
+JWT_SECRET=[minimum 64 char random string]
+JWT_EXPIRES_IN=8h
+REFRESH_TOKEN_EXPIRES=7d
+
+# Server
+PORT=5000
+NODE_ENV=production
+ALLOWED_ORIGINS=https://yourdomain.com
+
+# External APIs (free, no key needed)
+BRASILAPI_URL=https://brasilapi.com.br/api/cnpj/v1
+VIACEP_URL=https://viacep.com.br/ws
+________________________________________
+DATABASE — EXISTING SUPABASE TABLES
+DO NOT CREATE TABLES — they already exist in Supabase. Use Drizzle ORM to connect to them.
+Table Reference (for Drizzle schema inference)
+usuarios                  — users with JWT auth, bcrypt passwords, RBAC roles
+refresh_tokens            — JWT refresh token store
+fornecedores              — suppliers with CNPJ (unique), BrasilAPI auto-fill
+setores_almoxarifado      — warehouse sectors (physical divisions)
+materiais                 — materials catalog with codv2 (unique custom code)
+material_fornecedores     — N:N materials ↔ suppliers with price, lead time, last updated
+templates                 — reusable OCC templates with JSON items array
+occs                      — purchase orders (11 statuses + atrasada flag)
+occ_itens                 — line items per OCC (codv2 snapshot, qty, price)
+occ_timeline              — immutable audit log of all OCC status transitions
+preco_historico           — automatic price history (recorded on OCC finalization)
+movimentacao_estoque      — all stock movements (entries, exits, transfers, adjustments)
+estoque_por_setor         — current stock balance per material per sector
+orcamentos                — quotations with PDF storage reference
+orcamento_itens           — line items per quotation
+pedidos_fabrica           — factory/production internal material requests
+pedido_fabrica_itens      — items per factory order
+pedido_fabrica_occs       — N:N factory orders ↔ OCCs
+Key Column Notes (important for Drizzle schema)
+typescript
+// materiais
+codv2: varchar(20) UNIQUE NOT NULL  // custom code like "EL-001", "FIX-042"
+
+// occs
+numero: varchar(20) UNIQUE           // auto-generated: "OCC-2026-00001"
+status: occ_status enum (10 values)
+atrasada: boolean                    // auto-flag, updated by pg_cron job hourly
+
+// material_fornecedores
+(material_id, fornecedor_id): UNIQUE // same supplier can't appear twice per material
+updated_at: timestamp               // shown as "Last updated DD/MM/YYYY by [user]"
+
+// occ_itens
+codv2: varchar(20)                  // SNAPSHOT of codv2 at creation time (immutable)
+nome_material: varchar(200)         // SNAPSHOT of name at creation time
+
+// All tables have: created_at, updated_at (auto-managed by PostgreSQL triggers)
+________________________________________
+PROJECT STRUCTURE
+materion/
+├── client/
+│   └── src/
+│       ├── pages/
+│       │   ├── Login.tsx
+│       │   ├── Dashboard.tsx
+│       │   ├── Occs.tsx
+│       │   ├── OccDetail.tsx
+│       │   ├── OccForm.tsx
+│       │   ├── Templates.tsx
+│       │   ├── Fornecedores.tsx
+│       │   ├── FornecedorForm.tsx
+│       │   ├── Materiais.tsx
+│       │   ├── MaterialDetail.tsx
+│       │   ├── MaterialForm.tsx
+│       │   ├── HistoricoPrecos.tsx
+│       │   ├── Almoxarifado.tsx
+│       │   ├── Movimentacao.tsx
+│       │   ├── Orcamentos.tsx
+│       │   ├── OrcamentoDetail.tsx
+│       │   ├── PedidosFabrica.tsx
+│       │   ├── PedidoDetail.tsx
+│       │   └── Configuracoes.tsx
+│       ├── components/
+│       │   ├── layout/
+│       │   │   ├── AppLayout.tsx          # root layout with sidebar + header
+│       │   │   ├── Sidebar.tsx            # fixed desktop sidebar
+│       │   │   ├── Header.tsx             # mobile header + hamburger
+│       │   │   ├── BottomNav.tsx          # mobile bottom tab bar
+│       │   │   └── ProtectedRoute.tsx     # JWT auth guard
+│       │   ├── occ/
+│       │   │   ├── OccCard.tsx
+│       │   │   ├── OccTimeline.tsx
+│       │   │   ├── OccStatusBadge.tsx
+│       │   │   ├── OccItemsTable.tsx
+│       │   │   └── OccPdfButton.tsx
+│       │   ├── materiais/
+│       │   │   ├── FornecedorMaterialCard.tsx  # supplier card per material
+│       │   │   └── PrecoHistoricoChart.tsx
+│       │   ├── notifications/
+│       │   │   ├── AlertBanner.tsx
+│       │   │   └── NotificationBell.tsx
+│       │   └── ui/                        # shadcn/ui primitives (keep existing)
+│       ├── hooks/
+│       │   ├── useAuth.ts
+│       │   ├── useOccs.ts
+│       │   ├── useTemplates.ts
+│       │   ├── useFornecedores.ts
+│       │   ├── useMateriais.ts
+│       │   ├── useAlmoxarifado.ts
+│       │   ├── useMovimentacao.ts
+│       │   ├── useOrcamentos.ts
+│       │   ├── usePedidosFabrica.ts
+│       │   ├── useNotificacoes.ts
+│       │   └── useDashboard.ts
+│       └── lib/
+│           ├── api.ts                     # axios instance with JWT interceptor
+│           ├── cnpjApi.ts                 # BrasilAPI CNPJ lookup
+│           ├── cepApi.ts                  # ViaCEP lookup
+│           ├── formatters.ts              # BRL, dates, CNPJ/CEP masks
+│           └── constants.ts              # status enums, priorities, units
+├── server/
+│   ├── index.ts
+│   ├── routes/
+│   │   ├── auth.ts
+│   │   ├── usuarios.ts
+│   │   ├── dashboard.ts
+│   │   ├── occs.ts
+│   │   ├── occItens.ts
+│   │   ├── templates.ts
+│   │   ├── fornecedores.ts
+│   │   ├── cnpj.ts                       # proxy to BrasilAPI
+│   │   ├── materiais.ts
+│   │   ├── materialFornecedores.ts
+│   │   ├── almoxarifado.ts
+│   │   ├── movimentacao.ts
+│   │   ├── orcamentos.ts
+│   │   ├── pedidosFabrica.ts
+│   │   └── precoHistorico.ts
+│   ├── services/
+│   │   ├── occService.ts                 # OCC business logic + status transitions
+│   │   ├── pdfService.ts                 # PDFKit PDF generation
+│   │   ├── estoqueService.ts             # stock update logic (projected + real)
+│   │   ├── notificacaoService.ts         # alert calculation logic
+│   │   └── cnpjService.ts               # BrasilAPI proxy + field mapping
+│   ├── middleware/
+│   │   ├── auth.ts                       # JWT verification
+│   │   ├── rbac.ts                       # role-based access per route
+│   │   ├── upload.ts                     # Multer PDF upload handler
+│   │   └── errorHandler.ts
+│   └── db/
+│       ├── schema.ts                     # Drizzle schema (infer from existing tables)
+│       ├── seed.ts                       # seed initial data + Admin user
+│       └── connection.ts                 # Drizzle + Supabase connection
+└── shared/
+    ├── types.ts
+    └── schemas.ts                        # Zod schemas (shared client + server)
+________________________________________
+DESIGN SYSTEM — DARK INDUSTRIAL THEME (MANDATORY)
+This is the most critical part. The previous implementation had a broken theme system. Remove all light/dark toggle functionality. Use ONLY this fixed dark theme.
+Color Palette
+css
+/* Root CSS variables — add to index.css */
+:root {
+  /* Backgrounds */
+  --color-bg:        #0a0c12;   /* page background — near black */
+  --color-surface:   #111318;   /* card/panel background */
+  --color-surface2:  #181c25;   /* table header, nested surface */
+  --color-surface3:  #1e2330;   /* hover state, input background */
+
+  /* Borders — THE KEY VISUAL ELEMENT */
+  --color-border:    #1e2535;   /* default border */
+  --color-border-accent: #2a3550; /* accent border on cards */
+
+  /* Primary accent — Electric Blue */
+  --color-primary:   #3b82f6;   /* blue-500 */
+  --color-primary-dim: #1d4ed8; /* blue-700 */
+  --color-primary-glow: rgba(59,130,246,0.15);
+
+  /* Secondary accent — Cyan */
+  --color-cyan:      #06b6d4;
+  --color-cyan-dim:  #0891b2;
+  --color-cyan-glow: rgba(6,182,212,0.12);
+
+  /* Status colors */
+  --color-success:   #10b981;   /* green-500 */
+  --color-warning:   #f59e0b;   /* amber-500 */
+  --color-danger:    #ef4444;   /* red-500 */
+  --color-purple:    #8b5cf6;   /* violet-500 */
+  --color-orange:    #f97316;   /* orange-500 */
+  --color-pink:      #ec4899;   /* pink-500 */
+
+  /* Text */
+  --color-text:      #e2e8f0;   /* slate-200 */
+  --color-text-muted: #94a3b8;  /* slate-400 */
+  --color-text-dim:  #475569;   /* slate-600 */
+}
+Tailwind Config Extension
+javascript
+// tailwind.config.ts — extend colors
+colors: {
+  bg: '#0a0c12',
+  surface: '#111318',
+  surface2: '#181c25',
+  surface3: '#1e2330',
+  border: '#1e2535',
+  'border-accent': '#2a3550',
+  primary: { DEFAULT: '#3b82f6', dim: '#1d4ed8', glow: 'rgba(59,130,246,0.15)' },
+  cyan: { DEFAULT: '#06b6d4', dim: '#0891b2', glow: 'rgba(6,182,212,0.12)' },
+  success: '#10b981',
+  warning: '#f59e0b',
+  danger: '#ef4444',
+  muted: '#94a3b8',
+  dim: '#475569',
+}
+Card / Table Cell Design Pattern
+tsx
+// Every card must have a colored left border OR colored top border
+// This is the visual identity of MATERION
+
+// Standard card
+<div className="bg-surface border border-border-accent rounded-lg border-l-4 border-l-primary p-4">
+
+// Table row with accent on hover
+<tr className="border-b border-border hover:bg-surface3 transition-colors">
+
+// Table header
+<thead className="bg-surface2 border-b-2 border-primary">
+  <th className="text-primary font-mono text-xs uppercase tracking-wider px-4 py-3">
+
+// KPI card with colored top border
+<div className="bg-surface border border-border-accent rounded-lg border-t-2 border-t-[COLOR] p-5">
+
+// Input fields
+<input className="bg-surface3 border border-border focus:border-primary focus:ring-1 focus:ring-primary/30 rounded text-text placeholder:text-dim">
+
+// Status badge
+<span className="px-2 py-0.5 text-xs font-mono border rounded" style={{borderColor: statusColor, color: statusColor}}>
+Typography
+css
+/* Use Inter for body, IBM Plex Mono for codes/numbers/statuses */
+font-family: 'Inter', system-ui, sans-serif;
+
+/* Monospace for: OCC numbers, CODv2 codes, prices, statuses */
+font-family: 'IBM Plex Mono', 'Fira Code', monospace;
+Sidebar Design
+tsx
+// Fixed, 240px wide, dark background with subtle border-r
+<aside className="w-60 bg-surface border-r border-border flex flex-col h-screen fixed left-0 top-0">
+  {/* Logo area */}
+  <div className="p-6 border-b border-border">
+    <span className="text-2xl font-bold text-text tracking-tight">MATERION</span>
+    <span className="block text-xs text-muted font-mono mt-0.5">Sistema de Compras</span>
+  </div>
+
+  {/* Nav items */}
+  {/* Active item: bg-primary/10 border-r-2 border-primary text-primary */}
+  {/* Inactive item: text-muted hover:bg-surface3 hover:text-text */}
+</aside>
+Notification Banner (Dashboard top)
+tsx
+// Red alert banner for delayed orders
+<div className="bg-danger/10 border border-danger/40 rounded-lg p-4 flex items-center gap-3">
+  <AlertTriangle className="text-danger w-5 h-5 shrink-0" />
+  <span className="text-danger font-semibold">{n} pedidos atrasados</span>
+  <span className="text-danger/70 text-sm">— clique para ver detalhes</span>
+</div>
+________________________________________
+NAVIGATION STRUCTURE
+Sidebar (desktop) / Bottom Nav (mobile):
+
+📊  Dashboard
+📋  Ordens de Compra
+📄  Orçamentos
+🏭  Pedidos da Fábrica
+─────────────────
+🏪  Almoxarifado
+↕️  Movimentação
+─────────────────
+🚚  Fornecedores
+📦  Materiais
+📈  Histórico de Preços
+🗂️  Templates
+─────────────────
+⚙️  Configurações        ← Admin only (hidden for other roles)
+________________________________________
+AUTH SYSTEM — LOGIN PAGE
+Login is the entry point. No auth = no access. Period.
+tsx
+// Login page design
+// Full screen dark background (--color-bg)
+// Centered card with MATERION logo + username + password fields
+// On submit: POST /api/auth/login → store JWT in localStorage
+// JWT auto-refresh via axios interceptor before expiry
+// Default credentials: username="Henrique", password="777x333"
+JWT Flow
+typescript
+// server/routes/auth.ts
+POST /api/auth/login    → { token, refreshToken, user: { id, nome, username, perfil } }
+POST /api/auth/refresh  → { token } (uses refreshToken cookie or body)
+POST /api/auth/logout   → revoke refreshToken
+GET  /api/auth/me       → current user data
+
+// Axios interceptor (client/src/lib/api.ts):
+// 1. Add Authorization: Bearer {token} to all requests
+// 2. On 401: try POST /api/auth/refresh → retry original request
+// 3. On refresh failure: redirect to /login
+RBAC Middleware
+typescript
+// Roles: 'Admin' | 'Comprador' | 'Gerente' | 'Almoxarife' | 'Producao' | 'Visualizador'
+
+// Permission matrix (enforce in rbac.ts middleware):
+// Admin        → all routes
+// Comprador    → OCC (create/edit), Orçamentos, Fornecedores, Materiais, Templates
+// Gerente      → OCC (approve), Dashboard, Histórico, Orçamentos (view)
+// Almoxarife   → Almoxarifado (full), Movimentação (full), OCC (receive status only)
+// Producao     → PedidosFabrica (own only), Dashboard (limited), Status views
+// Visualizador → Dashboard (read-only), OCC status (read-only)
+
+// Admin initial: username="Henrique", password="777x333"
+// Seed this user in db:seed with bcrypt hash (cost 12)
+________________________________________
+MODULE SPECIFICATIONS
+1. DASHBOARD
+tsx
+// Layout: full width, dark bg
+// Top section: Notification banners (alerts sorted by severity)
+// KPI grid: 4 columns on desktop, 2 on tablet, 1 on mobile
+// Recent OCCs list
+// Stock alerts list
+
+// KPI Cards (each with colored top border):
+// - Total OCCs (border-primary)
+// - OCCs por Status (border-cyan, expandable breakdown)
+// - Fornecedores Ativos (border-success)
+// - Materiais com Alerta (border-warning)
+
+// Alert banners (show ONLY when condition is true):
+// 🔴 "X pedidos atrasados" — OCCs where data_entrega < today AND status NOT IN ('Recebida', 'Finalizada')
+// 🟡 "X materiais abaixo do estoque mínimo" — where estoque_atual <= estoque_minimo
+// 🔵 "X pedidos chegando em até 3 dias" — OCCs with status='Em Rota' AND data_entrega <= today+3
+// 🟠 "X orçamentos expirando" — where data_validade <= today+3 AND status NOT IN ('Aprovado','Reprovado','Expirado')
+// 🟣 "X pedidos da fábrica sem OCC há mais de 2 dias"
+
+// Polling: useQuery with refetchInterval: 60000 (60s)
+2. OCC — ORDENS DE COMPRA
+Status flow (STRICT — no skipping):
+Rascunho → Enviada → Em Negociação → Respondida → Aprovada → Comprada → Em Produção → Em Rota → Recebida → Finalizada
+
+atrasada flag: auto-set by server when data_entrega < today AND status NOT IN ('Recebida','Finalizada')
+
+OCC Number format: OCC-YYYY-NNNNN (server-generated, sequential per year)
+
+Creation methods:
+  1. From scratch
+  2. Duplicate existing OCC
+  3. From Template (pre-fills items + supplier)
+  4. From Orçamento Aprovado (pre-fills items + supplier + prices)
+
+List page features:
+  - Table: Número | Fornecedor | Status (badge) | Prioridade (badge) | Data Entrega | Valor Total | Atrasada (⚠ icon) | Actions
+  - Filters: status (multiselect), fornecedor, prioridade, atrasada=true, date range
+  - Sort: created_at desc (default), data_entrega, valor_total
+  - Pagination: 20/page
+
+Detail page:
+  - Header: OCC number (monospace), supplier, status badge, priority badge
+  - Action button: "Avançar Status" → modal with optional comment (max 500 chars)
+  - Tabs: Itens | Timeline | Dados Gerais
+  - Items tab: table with codv2 (monospace), nome_material, qty, unit, unit_price (BRL), subtotal
+    → When adding item: show last price + current stock as gray hint text below field
+  - Timeline tab: vertical list, newest first, each entry: icon + status change + timestamp + user + comment
+  - "Exportar PDF" button (visible from status >= 'Enviada')
+  - "Duplicar" and "Salvar como Template" in kebab menu (...)
+
+Status transition rules:
+  Rascunho → Enviada:      requires >= 1 item with qty > 0
+  Respondida → Aprovada:   requires all items to have preco_unitario > 0, requires Gerente or Admin role
+  Aprovada → Comprada:     triggers estoqueProjetado += qty for each item's material
+  Em Rota → Recebida:      requires quantidade_recebida confirmation per item
+  Recebida → Finalizada:   auto-creates preco_historico records; OCC becomes read-only
+  Back-step allowed only 1 step; from Aprovada forward requires Admin
+3. FORNECEDORES — COMPLETE REWRITE (fix the bug)
+List page:
+  Table: Razão Social | CNPJ (masked) | Cidade/UF | Status (Ativo/Inativo badge) | Telefone | Actions
+  Search: by razão social, CNPJ, cidade
+  Filter: ativo (default: true)
+  Actions: Edit | Toggle status | View OCCs
+
+Create/Edit Form — THE CRITICAL FIX:
+  Step 1 — CNPJ field (formatted input: XX.XXX.XXX/XXXX-XX)
+    → On complete (14 digits): auto-call GET /api/cnpj/{cnpj}
+    → Show loading spinner on field while fetching
+    → On success: fill ALL fields automatically
+    → On failure: show error toast "CNPJ não encontrado na Receita Federal"
+    → Show situacao_receita as info banner: "✅ CNPJ Ativo" or "⚠️ CNPJ Inapto/Baixado"
+  
+  Fields (auto-filled from BrasilAPI, all editable):
+    - Razão Social (required)
+    - Nome Fantasia
+    - E-mail
+    - Telefone (masked)
+    - WhatsApp
+    - Endereço (logradouro + número)
+    - CEP → auto-fill via ViaCEP on complete
+    - Bairro, Cidade, Estado
+    - Situação Receita (display only)
+    - Observações
+
+BrasilAPI integration (server-side proxy to avoid CORS):
+  GET /api/cnpj/:cnpj → server calls https://brasilapi.com.br/api/cnpj/v1/{cnpj}
+  Map response fields:
+    razao_social → razao_social
+    nome_fantasia → nome_fantasia
+    email → email
+    ddd_telefone_1 → telefone (format as (XX) XXXXX-XXXX)
+    logradouro + " " + numero → endereco
+    municipio → cidade
+    uf → estado
+    cep → cep (format as XXXXX-XXX)
+    descricao_situacao_cadastral → situacao_receita
+  
+  Cache result for 24h (simple in-memory cache with Map + TTL)
+4. MATERIAIS — WITH CODv2 AND MULTI-SUPPLIER
+List page:
+  Grid or table: CODv2 (monospace, accent color) | Nome | Categoria | Estoque Atual | Unidade | Alerta (⚠ if below min) | Actions
+  Search: by codv2 OR nome
+  Filter: categoria, estoqueAlerta=true
+
+Detail page (tabs):
+  Tab 1 — Informações
+    Fields: codv2, nome, descricao, categoria, unidade, setor_id, localizacao_setor
+    Stock: estoque_atual (real), estoque_minimo, estoque_projetado
+    Alert badge if estoque_atual <= estoque_minimo
+
+  Tab 2 — Fornecedores do Material (MULTI-SUPPLIER — NEW)
+    List of all suppliers linked to this material
+    Each shown as a card with LEFT border in accent color:
+      [Supplier Name]                           [Edit] [Remove]
+      R$ X.XX / unidade  |  Prazo: X dias  |  Qtd mín: X
+      Obs: [observacoes if any]
+      Atualizado em DD/MM/AAAA às HH:MM por [usuario]
+    
+    "Adicionar Fornecedor" button → modal form:
+      - Select fornecedor (only active ones, searchable)
+      - preco_unitario (BRL)
+      - prazo_medio_dias (integer)
+      - unidade
+      - quantidade_minima
+      - observacoes
+    
+    Edit card → same modal pre-filled
+    Remove → confirm modal → DELETE /api/materiais/:id/fornecedores/:fid
+    
+    When creating OCC and adding item: show cheapest supplier + average lead time as hint
+
+  Tab 3 — Histórico de Preços
+    Line chart (Recharts): price over time per supplier
+    Table below: Date | Supplier | Price | Qty | Variation (+X% / -X% with color)
+
+  Tab 4 — Movimentação
+    Recent movement history for this specific material
+
+Create/Edit Form:
+  codv2: text input (required, unique) — hint: "Ex: EL-001, FIX-042, HID-007"
+  nome: text input (required)
+  descricao: textarea
+  categoria: select (Fixadores | Elétrico | Hidráulico | Ferramentas | Consumíveis | Matéria-Prima | EPI | Outros)
+  unidade: select (un, kg, m, l, cx, pç, m², m³, t, rolo, par)
+  estoque_minimo: number input (>= 0)
+  setor_id: select from setores_almoxarifado
+  localizacao_setor: text (e.g., "Prateleira A3, Gaveta 2")
+5. ALMOXARIFADO POR SETORES
+Landing page: grid of sector cards
+  Each card: Código | Nome | Responsável | Total de materiais | Valor estimado
+  Card border color based on % of materials with stock alert
+
+Sector detail page:
+  Header: sector name + code + responsável
+  Search/filter: by codv2, nome
+  Table: CODv2 | Nome | Estoque | Mínimo | Unidade | Localização | Alerta | Actions
+  "Registrar Movimentação" button per row
+6. MOVIMENTAÇÃO DE ESTOQUE
+Form: Register movement
+  tipo: select (Entrada - OCC | Saída - Produção | Saída - Avulsa | Ajuste de Inventário | Transferência Entre Setores)
+  material: searchable select (shows codv2 + nome)
+  quantidade: number (> 0 always)
+  unidade: auto-filled from material
+  setor_origem: select (required for Saída / Transferência)
+  setor_destino: select (required for Entrada / Transferência)
+  occ_id: optional link
+  pedido_fabrica_id: optional link
+  justificativa: text (required for Ajuste de Inventário and Saída - Avulsa)
+
+List page:
+  Table: Data/Hora | Tipo (badge) | CODv2 | Material | Qty | Setor Origem → Destino | OCC/Pedido | Usuário
+  Filters: tipo, materialId, setorId, date range
+  Export CSV button
+7. ORÇAMENTOS
+List page:
+  Table: Número | Título | Fornecedor | Status (badge) | Data Cotação | Validade | Valor Total | PDF (icon) | Actions
+  Filter: status, fornecedor, expiringOnly
+  Status badges: Cotado (gray) | Em Análise (blue) | Aprovado (green) | Reprovado (red) | Expirado (dim)
+
+Detail page:
+  Header: ORC-YYYY-NNNNN | Status | Fornecedor | Validade
+  "Gerar OCC" button (only when status = 'Aprovado' AND occ_id is null)
+  PDF section: upload area OR view/download button if PDF exists
+  Items table: CODv2/Descrição | Qty | Unit | Unit Price | Subtotal
+  Info cards: Prazo Entrega | Condição Pagamento | Notas Internas | Criado por
+
+Create form:
+  titulo, descricao, fornecedor (select), data_cotacao, data_validade
+  condicao_pagamento, prazo_entrega_dias
+  Itens: dynamic list, each row: [codv2/material search] | [descricao] | qty | unit | price
+  notas_internas
+  PDF upload: drag-drop or click, max 10MB, only PDF
+
+PDF Upload/View:
+  POST /api/orcamentos/:id/pdf → multipart upload → store in Supabase Storage
+  GET /api/orcamentos/:id/pdf → return signed URL (valid 1h)
+  In detail page: show "📎 Ver PDF" button if pdf_path exists, else "📎 Anexar PDF"
+8. PEDIDOS DA FÁBRICA
+List:
+  Table: Número | Setor | Solicitante | Status | Prioridade | Data Necessária | OCCs | Actions
+  For 'Producao' role: show only own orders
+  Status: Pendente(yellow) | Em Cotação(blue) | OCC Gerada(cyan) | Em Compra(purple) | Recebido(green) | Cancelado(dim)
+
+Detail:
+  Items table: CODv2 | Material | Qty | Unit | Justificativa
+  Linked OCCs section: list of OCC numbers with status and link
+  Status update button
+
+Create form (also accessible to Producao role):
+  setor_solicitante, data_necessaria, prioridade, observacoes
+  Items: [material search by codv2/nome] | qty | unit | justificativa
+9. CONFIGURAÇÕES (Admin only)
+Tabs: Usuários | Setores
+
+Usuários tab:
+  Table: Nome | Username | Perfil | Status | Último Login | Actions
+  Create user: nome, username, senha, perfil (select role)
+  Edit: nome, senha (optional — leave blank to keep), perfil
+  Deactivate: soft delete (ativo = false)
+  Cannot delete or deactivate the main Admin (Henrique, id=1)
+  Cannot change own perfil
+
+Setores tab:
+  CRUD for setores_almoxarifado
+  Fields: nome, codigo, responsavel, localizacao, observacoes
+________________________________________
+API ROUTES — COMPLETE REFERENCE
+Auth
+POST   /api/auth/login
+POST   /api/auth/refresh
+POST   /api/auth/logout
+GET    /api/auth/me
+Dashboard + Notifications
+GET    /api/dashboard
+GET    /api/notificacoes
+Usuários (Admin only)
+GET    /api/usuarios
+POST   /api/usuarios
+PUT    /api/usuarios/:id
+DELETE /api/usuarios/:id    (soft delete — ativo=false)
+CNPJ Proxy
+GET    /api/cnpj/:cnpj      → calls BrasilAPI, returns mapped fields
+Fornecedores
+GET    /api/fornecedores          ?ativo=true&search=
+GET    /api/fornecedores/:id      with linked OCCs
+POST   /api/fornecedores
+PUT    /api/fornecedores/:id
+DELETE /api/fornecedores/:id      soft delete
+Materiais
+GET    /api/materiais             ?search=&categoria=&codv2=&estoqueAlerta=true
+GET    /api/materiais/:id         with suppliers + price history
+POST   /api/materiais
+PUT    /api/materiais/:id
+DELETE /api/materiais/:id
+GET    /api/materiais/:id/fornecedores
+POST   /api/materiais/:id/fornecedores
+PUT    /api/materiais/:id/fornecedores/:fid
+DELETE /api/materiais/:id/fornecedores/:fid
+OCCs
+GET    /api/occs                  ?status=&fornecedorId=&prioridade=&atrasada=true&page=&limit=20
+GET    /api/occs/:id              full with items + timeline
+POST   /api/occs
+PUT    /api/occs/:id              (only Rascunho or Em Negociação)
+PATCH  /api/occs/:id/status       { status, comentario }
+POST   /api/occs/:id/duplicate
+DELETE /api/occs/:id              (only Rascunho)
+GET    /api/occs/:id/pdf          returns binary PDF
+POST   /api/occs/:id/itens
+PUT    /api/occs/:id/itens/:itemId
+DELETE /api/occs/:id/itens/:itemId
+Templates
+GET    /api/templates
+GET    /api/templates/:id
+POST   /api/templates
+PUT    /api/templates/:id
+POST   /api/templates/:id/use     creates OCC, increments contagem_uso
+PATCH  /api/templates/:id/favorite
+DELETE /api/templates/:id
+Almoxarifado
+GET    /api/setores
+POST   /api/setores
+PUT    /api/setores/:id
+GET    /api/setores/:id/estoque   stock per material in sector
+Movimentação
+GET    /api/movimentacao          ?materialId=&setorId=&tipo=&de=&ate=&page=
+POST   /api/movimentacao
+GET    /api/movimentacao/export   CSV download
+Orçamentos
+GET    /api/orcamentos            ?status=&fornecedorId=
+GET    /api/orcamentos/:id
+POST   /api/orcamentos
+PUT    /api/orcamentos/:id
+PATCH  /api/orcamentos/:id/status
+POST   /api/orcamentos/:id/pdf    multipart upload (max 10MB, only PDF)
+GET    /api/orcamentos/:id/pdf    returns signed URL
+DELETE /api/orcamentos/:id/pdf    remove PDF from Storage
+POST   /api/orcamentos/:id/gerar-occ
+DELETE /api/orcamentos/:id
+Pedidos da Fábrica
+GET    /api/pedidos-fabrica       ?status=&prioridade=
+GET    /api/pedidos-fabrica/:id
+POST   /api/pedidos-fabrica
+PUT    /api/pedidos-fabrica/:id
+PATCH  /api/pedidos-fabrica/:id/status
+DELETE /api/pedidos-fabrica/:id   (soft cancel)
+Histórico de Preços
+GET    /api/preco-historico       ?materialId=&codv2=&fornecedorId=&de=&ate=
+GET    /api/preco-historico/:materialId
+POST   /api/preco-historico       (manual entry)
+GET    /api/preco-historico/export CSV
+________________________________________
+BUSINESS RULES — CRITICAL
+OCC Status Transitions
+typescript
+const VALID_TRANSITIONS: Record<string, string> = {
+  'Rascunho':      'Enviada',
+  'Enviada':       'Em Negociação',
+  'Em Negociação': 'Respondida',
+  'Respondida':    'Aprovada',
+  'Aprovada':      'Comprada',
+  'Comprada':      'Em Produção',
+  'Em Produção':   'Em Rota',
+  'Em Rota':       'Recebida',
+  'Recebida':      'Finalizada',
+};
+
+// Back-step: allowed only 1 step back, and only Admin can go back from Aprovada+
+// Skipping steps: BLOCKED — returns HTTP 422
+Stock Management
+typescript
+// When OCC reaches 'Aprovada': estoque_projetado += qty for each item
+// When OCC reaches 'Recebida': estoque_atual += quantidade_recebida per item
+//                              Also insert record into movimentacao_estoque and estoque_por_setor
+// When OCC reaches 'Finalizada': create preco_historico record per item
+//   Calculate variacao: ((newPrice - lastPrice) / lastPrice) * 100
+Price History Recording
+typescript
+// Auto-triggered when OCC status changes to 'Finalizada'
+// Per each OCC item:
+//   1. Get last price for (material_id, fornecedor_id) from preco_historico
+//   2. Calculate variacao percentage
+//   3. Insert new record with: material_id, codv2, fornecedor_id, occ_id, preco, quantidade, variacao
+OCC Number Generation
+typescript
+async function generateOccNumber(year: number): Promise<string> {
+  const result = await db.execute(
+    sql`SELECT COUNT(*) as cnt FROM occs WHERE numero LIKE ${`OCC-${year}-%`}`
+  );
+  const count = parseInt(result.rows[0].cnt) + 1;
+  return `OCC-${year}-${String(count).padStart(5, '0')}`;
+}
+// Same pattern for ORC- (orcamentos) and PED- (pedidos_fabrica)
+Delay Flag Update
+typescript
+// Run this on every /api/dashboard request AND as an endpoint:
+// UPDATE occs SET atrasada = TRUE
+//   WHERE data_entrega < CURRENT_DATE
+//   AND status NOT IN ('Recebida','Finalizada')
+//   AND atrasada = FALSE;
+// UPDATE occs SET atrasada = FALSE
+//   WHERE status IN ('Recebida','Finalizada') AND atrasada = TRUE;
+________________________________________
+PDF GENERATION (PDFKit — server-side)
+typescript
+// GET /api/occs/:id/pdf
+// Returns: Content-Type: application/pdf, Content-Disposition: attachment; filename=OCC-XXXX.pdf
+
+// PDF sections:
+// 1. Header: "MATERION" (large bold) + "Ordem de Compra" + OCC number + generation date
+// 2. Status strip: current status + priority (colored band)
+// 3. Supplier box: razão social, CNPJ, endereço, telefone, email
+// 4. OCC Info: data_entrega, observacoes, criado_por
+// 5. Items table: CODv2 | Nome | Qty | Unit | Unit Price | Subtotal
+// 6. Totals: subtotal, TOTAL GERAL (bold, larger)
+// 7. Observations box (if not empty)
+// 8. Footer: OCC number + "MATERION ERP © 2026" + signature lines
+//   "Comprador: _______________ Aprovador: _______________ Data: ___/___/______"
+________________________________________
+SEED DATA (npm run db:seed)
+typescript
+// Creates:
+// 1. Admin user: username="Henrique", password="777x333" (bcrypt hashed, cost 12)
+// 2. 5 suppliers (3 active, 2 inactive) with fake but valid CNPJs
+// 3. 4 warehouse sectors (use the ones already in DB from SQL script)
+// 4. 15 materials across categories, each with a unique codv2
+// 5. material_fornecedores: link each material to 2-3 suppliers with prices
+// 6. 3 templates
+// 7. 10 OCCs in various statuses (cover all 10 statuses)
+// 8. price history for 6 months on 5 materials
+// 9. 5 factory orders
+// 10. 3 quotations (1 approved, 1 pending, 1 rejected)
+
+// IMPORTANT: Check if admin user already exists before inserting
+// Use bcrypt.hashSync("777x333", 12) for the password hash
+________________________________________
+VALIDATION SCHEMAS (Zod — shared)
+typescript
+// shared/schemas.ts
+
+export const occStatusEnum = z.enum([
+  'Rascunho','Enviada','Em Negociação','Respondida','Aprovada',
+  'Comprada','Em Produção','Em Rota','Recebida','Finalizada'
+]);
+
+export const prioridadeEnum = z.enum(['Baixa','Normal','Alta','Urgente']);
+
+export const createOccSchema = z.object({
+  fornecedor_id: z.number().int().positive(),
+  prioridade: prioridadeEnum.default('Normal'),
+  data_entrega: z.string().date().optional(),
+  observacoes: z.string().max(1000).optional(),
+  itens: z.array(z.object({
+    material_id: z.number().int().positive(),
+    quantidade: z.number().min(0.0001),
+    preco_unitario: z.number().min(0).default(0),
+    unidade: z.string().max(20),
+  })).max(100).default([]),
+});
+
+export const patchStatusSchema = z.object({
+  status: occStatusEnum,
+  comentario: z.string().max(500).optional(),
+  quantidade_recebida: z.array(z.object({
+    item_id: z.number().int(),
+    quantidade: z.number().min(0),
+  })).optional(), // required when transitioning to 'Recebida'
+});
+
+export const createFornecedorSchema = z.object({
+  razao_social: z.string().min(1).max(200),
+  nome_fantasia: z.string().max(150).optional(),
+  cnpj: z.string().regex(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/),
+  email: z.string().email().optional().or(z.literal('')),
+  telefone: z.string().max(25).optional(),
+  whatsapp: z.string().max(25).optional(),
+  endereco: z.string().max(300).optional(),
+  cidade: z.string().max(100).optional(),
+  estado: z.string().length(2).optional(),
+  cep: z.string().regex(/^\d{5}-\d{3}$/).optional().or(z.literal('')),
+  observacoes: z.string().max(1000).optional(),
+});
+
+export const createMaterialSchema = z.object({
+  codv2: z.string().min(1).max(20).regex(/^[A-Za-z0-9\-]+$/, 'Apenas letras, números e hífen'),
+  nome: z.string().min(1).max(200),
+  descricao: z.string().max(1000).optional(),
+  categoria: z.string().max(100).optional(),
+  unidade: z.string().max(20).default('un'),
+  estoque_minimo: z.number().min(0).default(0),
+  setor_id: z.number().int().optional(),
+  localizacao_setor: z.string().max(200).optional(),
+});
+
+export const materialFornecedorSchema = z.object({
+  fornecedor_id: z.number().int().positive(),
+  preco_unitario: z.number().min(0).optional(),
+  prazo_medio_dias: z.number().int().min(0).optional(),
+  unidade: z.string().max(20).optional(),
+  quantidade_minima: z.number().min(0).optional(),
+  observacoes: z.string().max(1000).optional(),
+});
+
+export const loginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
+
+export const createUsuarioSchema = z.object({
+  nome: z.string().min(1).max(200),
+  username: z.string().min(3).max(50).regex(/^\S+$/, 'Sem espaços'),
+  senha: z.string().min(6).max(100),
+  perfil: z.enum(['Admin','Comprador','Gerente','Almoxarife','Producao','Visualizador']),
+});
+________________________________________
+ERROR HANDLING
+Standard Error Response
+json
+{
+  "error": "Mensagem legível em pt-BR",
+  "code": "VALIDATION_ERROR | NOT_FOUND | CONFLICT | FORBIDDEN | BUSINESS_RULE | INTERNAL",
+  "details": [{ "field": "cnpj", "message": "CNPJ inválido" }]
+}
+HTTP Status Codes
+200 — GET / PUT / PATCH success
+201 — POST success (created)
+204 — DELETE success
+400 — Zod validation failure
+401 — Missing or invalid JWT
+403 — Insufficient role (RBAC)
+404 — Resource not found
+409 — Duplicate (CNPJ, CODv2)
+422 — Business rule violation (wrong status transition, inactive supplier, etc.)
+500 — Internal server error
+________________________________________
+LIMITS
+Rule	Limit
+Items per OCC	Max 100
+Items per Quotation	Max 200
+CODv2 field	Max 20 chars, alphanumeric + hyphen, unique
+PDF upload	Max 10MB, application/pdf only
+Text fields	Max 200 chars
+Observations/Descriptions	Max 1000 chars
+Status comment	Max 500 chars
+Pagination	Default 20/page, max 100
+DB connection pool	Max 10
+Login attempts	5 failures → lock 15 min
+JWT expiry	8 hours
+Refresh token	7 days
+PDF signed URL	1 hour
+________________________________________
+PRODUCTION DEPLOYMENT (VPS Hostinger)
+bash
+# On VPS:
+# 1. Install Node.js 18+, PM2, Nginx
+# 2. Clone project to /var/www/materion
+# 3. Create .env with production values
+# 4. npm install --production
+# 5. npm run build
+# 6. npm run db:seed (first time only — creates Admin user)
+# 7. pm2 start dist/server/index.js --name materion
+# 8. pm2 save && pm2 startup
+# 9. Configure Nginx as reverse proxy (port 5000) + Certbot SSL
+
+# Nginx config snippet:
+# server {
+#   listen 443 ssl;
+#   server_name yourdomain.com;
+#   location / {
+#     proxy_pass http://localhost:5000;
+#     proxy_set_header Host $host;
+#     proxy_set_header X-Real-IP $remote_addr;
+#   }
+# }
+
+# PM2 commands:
+# pm2 logs materion
+# pm2 restart materion --update-env
+# pm2 monit
+________________________________________
+PACKAGE SCRIPTS
+json
+{
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node dist/server/index.js",
+    "db:push": "drizzle-kit push",
+    "db:seed": "tsx server/db/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "typecheck": "tsc --noEmit"
+  }
+}
+________________________________________
+IMPORTANT IMPLEMENTATION NOTES
+1.	NO light/dark theme toggle — The dark industrial theme is FIXED. Remove any existing theme toggle components. The app is always dark.
+2.	Colored borders on all cards and table headers — This is the core visual identity. Every card must have a border-l-4 or border-t-2 in an accent color. Table headers must have border-b-2 border-primary and text in the primary/cyan color.
+3.	Fornecedores rewrite — The previous implementation was broken. Start from scratch. The CNPJ auto-fill via BrasilAPI is mandatory and must work reliably. Always route through the server proxy (never call BrasilAPI directly from the frontend to avoid CORS).
+4.	CODv2 is always monospace — Always render CODv2 values in a monospace font with the primary/cyan accent color. In all tables, item selectors, search results.
+5.	Shared Zod schemas — The same schema file is imported by both client and server. A rule change in one place propagates everywhere.
+6.	React Query cache invalidation — After every mutation, invalidate the relevant query keys. Use queryClient.invalidateQueries({ queryKey: ['occs'] }) pattern.
+7.	All text in pt-BR — Every label, button, toast, error message, placeholder must be in Portuguese Brazilian. No English visible in the UI.
+8.	Drizzle schema from existing tables — Use drizzle-kit pull or manually write the schema inferring from the Supabase table structure. Do NOT run migrations that would alter existing tables.
+9.	Supabase service_role key — Only used server-side for Storage operations. Never exposed to the frontend.
+10.	bcrypt for passwords — Always use cost factor 12. Never store plain text passwords.
+11.	OCC item snapshots — When creating an OCC item, snapshot codv2 and nome_material from the material at that moment. These fields are immutable after creation (the item preserves its own copy).
+12.	PDF from Supabase Storage — Never serve the PDF file directly. Always generate a signed URL with 1-hour expiry via the Supabase JS client (service_role).
+13.	atrasada flag — Recalculate on every GET /api/dashboard call AND on every GET /api/occs call. Do not rely solely on the pg_cron job.
+14.	Mobile bottom nav — Show 5 icons max: Dashboard, OCCs, Almoxarifado, Orçamentos, Menu (kebab → rest of nav). Always visible on mobile, hidden on desktop.
+15.	Skeleton loading screens — Use shadcn/ui Skeleton component for all loading states. No spinner wheels. Every list and detail page must have a skeleton.
+________________________________________
+DELIVERABLE CHECKLIST
+•	Login page works (username: Henrique, password: 777x333)
+•	All 10 navigation modules accessible
+•	Dashboard shows KPI cards + all 5 alert types
+•	OCC full lifecycle (Rascunho → Finalizada) works
+•	OCC PDF generation downloads correctly
+•	Fornecedor CNPJ auto-fill works via BrasilAPI proxy
+•	Material CODv2 field unique validation works
+•	Material multi-supplier cards show last-updated timestamp
+•	Almoxarifado sectors list + stock per sector
+•	Movimentação form records all types
+•	Orçamento PDF upload + signed URL view works
+•	Factory order (pedido_fabrica) creates and links to OCC
+•	Price history records automatically on OCC finalization
+•	RBAC: Producao role sees only own factory orders
+•	RBAC: Configurações hidden from non-Admin
+•	Dark theme applied universally, NO toggle
+•	Colored borders on all cards + table headers
+•	All text in pt-BR
+•	Mobile responsive (bottom nav on mobile)
+•	Seed data loads correctly (npm run db:seed)
+•	Build succeeds (npm run build)
+________________________________________
+MATERION ERP — Master Build Prompt v4.0 — May 2026 Database: Supabase (tables pre-created) | Deploy: VPS Hostinger Admin: Henrique / 777x333
+Now let me update the routes index to register all new routes, then fix a couple of issues and seed the database: Edited index.ts Let me check on the type errors and get the backend running, then seed the database while the design subagent continues: Ran cd The issue is that Drizzle ORM's numeric columns require string values, not numbers. Let me fix all the type errors in parallel: 10 actions Let me continue fixing the remaining type errors and typecheck again: Ran cd No type errors! Let me restart the API server, seed the database, and wait for the design subagent: Restarted artifacts/api-server: API Server Now let me seed the database with example data, and check the API server logs while waiting for the design subagent: Checked system logs API server is running. Let me seed the database with example data and check on the design subagent progress: Admin user seeded Let me seed the database using SQL directly: Ran cd Now seeding the database and checking the design subagent in parallel: 3 actions Continuing to seed the database with more example data in parallel: 2 actions Continuing to seed the database with materials, OCCs, and notification data: 2 actions Continuing to seed the database and build the remaining data while waiting for the design subagent: 3 actions The seq counter tables need to be created first (they're created dynamically in the seq.ts code when the API runs). Let me seed the OCCs differently: 2 actions Let me check if the design subagent has finished and look at what files it created: Ran ls The design subagent has created some pages. Let me check its progress more thoroughly, then start the frontend workflow: 2 actions The design subagent is still working. Let me check what pages it has created so far and verify the API is working correctly: 2 actions The API is working correctly. The design subagent is still building pages. Let me wait for it to complete while I check the orcamentos route for a minor issue I noticed: Ran grep Let me fix the invalid field and wait for the design subagent to complete: Edited orcamentos.ts Let me check the design subagent progress and see what pages have been created: 2 actions The design subagent is still working. Let me wait for it to complete: Let me check what the design subagent built and then start the frontend workflow: Ran find The design subagent only partially completed the frontend. I need to build the remaining pages myself. Let me read what's already there and build everything that's missing. 3 actions The design subagent left things incomplete. Let me read the existing files and build all the missing pages efficiently. 4 actions Now I have a clear picture. The design subagent only built OCCs and Materiais pages. I need to build all the remaining pages: Fornecedores, Orçamentos, Pedidos da Fábrica, Movimentação, Setores, Templates, and Usuários. Let me build them all in parallel. 2 actions Now I have all the context I need. Let me build all the missing pages in parallel. 7 actions Now let me update the App.tsx to include all the new routes and then start the frontend workflow: Edited App.tsx Now let me check the generated API client to make sure I'm using the correct hook names, then start the frontend: Ran grep Let me check the mutation hooks and fix any naming issues before starting the frontend: Ran grep Let me check the correct mutation hook names: 2 actions The hook is useListMovimentacao. Let me fix the movimentacao page and check all mutation hooks before starting the frontend: 2 actions Let me check the mutation hooks and fix imports before starting the frontend: Ran grep There are no mutation hooks in the generated client — only query hooks. I need to check how the mutations work in this codebase and fix my pages accordingly. 2 actions The mutations are plain async functions (no useMutation wrappers generated). I need to use useMutation from React Query manually. Let me fix the pages that use mutations: Ran grep Good, the hooks ARE there as namespace-scoped functions. Let me check their exact signature: 2 actions The mutation hooks are inside namespaced export const (inside a grouped block). Let me check how the login page imports them correctly: Ran grep The mutation hooks are exported inside namespace-scoped blocks. Let me check the exact export structure and check if they're exported via the barrel: 2 actions The mutation hooks are indented — they're defined inside a module-level scope block. They ARE exported since they use export const at the top file level. Let me verify the login page already works with this pattern, then check the typecheck: 2 actions The mutation hooks are there — they're just indented but still at module scope. The login page imports useLogin from @workspace/api-client-react already, which confirms the pattern works. Let me run a quick typecheck on the frontend to catch any issues before starting: Ran cd Good, I have a clear list of errors. Let me fix them all efficiently: 3 actions Let me check the actual schema types efficiently: Ran grep Let me check the schema types properly: 2 actions Let me check the schema files to fix all errors efficiently: 2 actions Let me check the schema details and fix all errors at once: 2 actions Now I have all the schema details. Let me fix all the type errors in one batch: 2 actions Now let me fix the remaining type errors: 5 actions Now let me fix the remaining errors (movimentacao hook name and orcamentos/pedidos response types): 2 actions Now let me fix the orcamentos and pedidos pages that have .data property issues: Ran grep Let me check the actual return type of the orcamentos and pedidos list hooks: Ran grep PedidosFabrica returns PedidoFabrica[] (not wrapped in data). Let me check orcamentos: Ran grep Both orcamentos and pedidos return plain arrays. Let me fix those pages: 4 actions Now let me fix the AuthProvider import issues and run typecheck again: Opened AuthProvider.tsx The imports use deep paths. Let me fix them to use the barrel export: Edited AuthProvider.tsx Let me now run typecheck and fix any remaining errors, then start the frontend: Ran cd Let me fix the remaining errors and get the frontend running: Ran grep Let me fix the remaining movimentacao errors and start the frontend: Edited index.tsx Let me run typecheck to see remaining errors and start the frontend workflow: Ran cd Zero typecheck errors! Now let me start the frontend workflow: Let me check the workflow logs to see why it failed: Checked system logs The frontend started successfully but needs the vite.config.ts to allow all hosts. Let me check why it's showing as "failed" despite opening the port: Ran cat The vite config looks correct. The workflow "failed" according to the restart tool but the logs show it started successfully on port 20947. Let me try restarting it again: Let me check what's happening with the frontend build: Ran cd The frontend is actually running — Vite started successfully. The "failed" status from the restart tool is a timeout issue with how it detects port opening. Let me take a screenshot to verify it works: Let me check why the frontend workflow is failing to start properly: 2 actions The workflow is failing because it shows "FAILED" status but the logs show Vite started successfully. The issue is likely that the workflow exits too quickly. Let me investigate: 2 actions The frontend Vite server is actually running on port 20947 — but the workflow system shows it as "failed" because the old run from my test hasn't been replaced by a proper workflow run. Let me kill the manually started process and do a proper workflow restart: Ran pkill Let me restart the frontend workflow properly: Restarted artifacts/materion: web Both workflows are running. Let me take a screenshot to verify the app is working: Took a screenshot The MATERION login page is up and working! Let me update replit.md with the project details, then verify the full app works by checking a few more things: Ran curl Both workflows are running. Let me verify the API is returning data correctly: Ran -s All APIs working perfectly with seeded data! Let me update replit.md and present the finished system: Edited replit.md The MATERION ERP system is now fully up and running! Here's what's been built and deployed: What's working: Login page with credentials pre-filled (Henrique / 777x333) Dashboard with live KPIs: 3 OCCs ativas, 1 atrasada, 1 pedido pendente, 3 fornecedores, 2 materiais com estoque baixo All 9 modules with navigation: OCCs, Orçamentos, Pedidos da Fábrica, Materiais, Fornecedores, Movimentação, Setores, Templates, Usuários Forms to create new Fornecedores, Setores and Usuários Complete database seeded with realistic demo data Stack summary: Frontend: React + Vite + shadcn/ui + Tailwind (porta 20947) Backend: Express 5 + JWT + bcrypt (porta 8080) DB: PostgreSQL via Replit + Drizzle ORM All endpoints typed via OpenAPI → codegen → React Query hooks Next, I can add a full OCC creation flow with a multi-step form (setor, fornecedor, adicionar itens do catálogo, prazo, observações) and PDF export. Deseja que eu faça isso?
+Aqui está o prompt de continuação. Cole ele direto no Antigravity para ele continuar de onde parou.
+O que foi analisado do log do Gemini/Antigravity:
+O sistema base está rodando com login funcionando, dashboard com KPIs reais e navegação nos 9 módulos. O que o Antigravity fez foi uma base funcional mas incompleta — somente listas simples, sem detalhes, sem formulários completos e com o tema genérico.
+O que este prompt v4.2 manda construir:
+Prioridade	O que fazer
+🔴 1 — Crítico	Tema dark industrial fixo em todas as páginas, remover toggle
+🔴 1 — Crítico	Fornecedores reescrito com CNPJ auto-fill via BrasilAPI
+🔴 1 — Crítico	OCC completo — formulário de criação + página de detalhe com tabs + transição de status + PDF
+🟡 2 — Importante	Material detalhe com 4 tabs incluindo multi-fornecedor
+🟡 2 — Importante	Orçamentos completo com upload de PDF no Supabase Storage
+🟡 2 — Importante	Pedidos da Fábrica completo
+🟡 2 — Importante	Almoxarifado por setores + detalhe
+🟡 2 — Importante	Movimentação com export CSV
+🟡 2 — Importante	Dashboard com 5 tipos de alertas reais
+🟢 3 — Detalhe	PDF export da OCC com PDFKit
+
+MATERION ERP — Plano de Implementação v3.0 Contexto O sistema MATERION já possui uma base sólida com: ✅ OCCs com 10 status + timeline de auditoria ✅ Templates de OCC com favoritos e contador de uso ✅ Fornecedores com busca CNPJ via BrasilAPI + CEP via ViaCEP ✅ Materiais com estoque mínimo/atual/projetado ✅ Histórico de Preços com variação e exportação CSV ✅ Dashboard com KPIs e alertas de estoque ✅ PDF de OCC via rota /api/occs/:id/pdf ✅ Design dark industrial com Tailwind v4 + shadcn/ui O que está FALTANDO segundo a documentação v3.0: Lacunas Identificadas vs. Documentação 🔴 Crítico — Módulos Completamente Ausentes Autenticação (Login/JWT/RBAC) — sem login, sistema é aberto a todos Orçamentos (ORC) — módulo inteiro ausente (storage de PDF, comparativo, etc.) Pedidos da Fábrica (PED) — módulo inteiro ausente Almoxarifado por Setores — existe schema básico mas sem tela completa nem movimentação Movimentação de Estoque — completamente ausente 🟡 Importantes — Funcionalidades Parcialmente Presentes CODv2 nos Materiais — campo codigo existe mas não tem label "CODv2" nem validações específicas Multi-Fornecedor por Material — ausente (sem tabela, sem tela) Dashboard — Alertas Completos — faltam alertas de: OCC Atrasada, OCC Em Rota ≤3 dias, Orçamento expirando, Pedido Fábrica sem OCC Flag ATRASADA nas OCCs — sem job de verificação de atraso Notificações — sem sistema de polling de alertas Usuários e Configurações — sem tela de gerenciamento de usuários (só Admin) Materiais: campos faltando — sem: setor do almoxarifado, localização no setor Proposed Changes Phase 1 — Banco de Dados (Schema + Migrations) [MODIFY] schema/materiais.ts Adicionar campo codv2 (único, máx 20 chars) — renomear semântica de codigo para CODv2 Adicionar setorId (FK para setores) e localizacaoSetor (text) [MODIFY] schema/setores.ts Adicionar campos: codigo, responsavel, localizacaoFisica, observacoes [NEW] lib/db/src/schema/usuarios.ts Tabela usuarios: id, nome, username (único), senha (hash), perfil, ativo, criadoEm [NEW] lib/db/src/schema/material_fornecedores.ts Tabela material_fornecedores: id, materialId, fornecedorId, precoUnitario, prazoMedio, unidade, qtdMinima, observacoes, atualizadoEm, atualizadoPor [NEW] lib/db/src/schema/orcamentos.ts Tabela orcamentos: id, numero, titulo, fornecedorId, status, dataCotacao, validade, valorTotal, prazoEntrega, condicaoPagamento, itens (jsonb), pdfUrl, notas, occGeradaId, criadoPor Tabela orcamento_itens: id, orcamentoId, materialId, quantidade, precoUnitario, subtotal [NEW] lib/db/src/schema/pedidos_fabrica.ts Tabela pedidos_fabrica: id, numero, setorSolicitante, solicitante, status, prioridade, dataNecessaria, observacoes, criadoEm Tabela pedido_itens: id, pedidoId, materialId, quantidade, unidade, justificativa Tabela pedido_occs: id, pedidoId, occId (relacionamento N:N) [NEW] lib/db/src/schema/movimentacao.ts Tabela movimentacao_estoque: id, tipo (Entrada-OCC|Saída-Produção|Saída-Avulsa|Ajuste|Transferência), materialId, quantidade, unidade, setorOrigemId, setorDestinoId, occId, pedidoId, usuarioId, observacoes, criadoEm [MODIFY] schema/index.ts Exportar todos os novos schemas Phase 2 — Backend API [NEW] artifacts/api-server/src/routes/auth.ts POST /api/auth/login → valida credentials, retorna JWT (8h) + refreshToken (7d) POST /api/auth/refresh → novo token via refreshToken POST /api/auth/logout → invalida refreshToken GET /api/auth/me → dados do usuário autenticado Rate limiting: 5 tentativas → bloqueio 15 min [NEW] artifacts/api-server/src/middlewares/auth.ts Middleware JWT que extrai e valida o token Middleware RBAC por perfil [NEW] artifacts/api-server/src/routes/usuarios.ts CRUD de usuários (somente Admin) Senha com bcrypt cost 12 [MODIFY] routes/dashboard.ts Adicionar: OCCs atrasadas, OCCs em rota ≤3 dias, orçamentos expirando, pedidos sem OCC ≥2 dias [MODIFY] routes/occs.ts Adicionar flag atrasada: true nas respostas (calculado: dataEntrega < hoje AND status ≠ Recebida/Finalizada) Adicionar filtro ?atrasada=true na listagem [NEW] artifacts/api-server/src/routes/material_fornecedores.ts GET /api/materiais/:id/fornecedores POST /api/materiais/:id/fornecedores PUT /api/materiais/:id/fornecedores/:fid DELETE /api/materiais/:id/fornecedores/:fid [NEW] artifacts/api-server/src/routes/orcamentos.ts CRUD completo de orçamentos POST /api/orcamentos/:id/pdf — upload de PDF (multipart, máx 10MB) GET /api/orcamentos/:id/pdf — URL assinada Supabase Storage (1h) POST /api/orcamentos/:id/gerar-occ — criar OCC a partir de orçamento aprovado [NEW] artifacts/api-server/src/routes/pedidos_fabrica.ts CRUD completo de pedidos da fábrica PATCH /api/pedidos-fabrica/:id/status [NEW] artifacts/api-server/src/routes/almoxarifado.ts GET /api/setores / POST /api/setores / PUT /api/setores/:id GET /api/setores/:id/estoque — saldo de materiais no setor [NEW] artifacts/api-server/src/routes/movimentacao.ts GET /api/movimentacao com filtros POST /api/movimentacao — registro manual GET /api/movimentacao/export — CSV [MODIFY] routes/materiais.ts Adicionar campo CODv2 nas responses Filtro ?codv2= na listagem [MODIFY] routes/index.ts Registrar todas as novas rotas Phase 3 — Frontend [NEW] artifacts/materion/src/pages/login.tsx Tela de login com validação, máscara de erro, sem acesso sem token [NEW] artifacts/materion/src/contexts/auth-context.tsx Context de autenticação: token JWT, user, login(), logout(), refreshToken Guarda token em localStorage [NEW] artifacts/materion/src/components/ProtectedRoute.tsx HOC que redireciona para /login se não autenticado [MODIFY] App.tsx Adicionar AuthProvider, ProtectedRoute, novas rotas: /login, /orcamentos, /pedidos-fabrica, /almoxarifado, /configuracoes [MODIFY] components/layout.tsx Adicionar novos itens de nav: Almoxarifado, Orçamentos, Pedidos Fábrica, Configurações Adicionar badge de alertas vermelho na sidebar Adicionar bell icon com contagem de notificações no header Exibir nome do usuário logado [MODIFY] pages/materiais.tsx Renomear campo Código para CODv2 no form e na tabela Adicionar aba "Fornecedores" no detalhe do material (multi-fornecedor) Adicionar campos: setorId, localizacaoSetor [MODIFY] pages/dashboard.tsx Adicionar cards de alertas coloridos: 🔴 Atrasados, 🟡 Estoque Mínimo, 🔵 Em Rota ≤3d, 🟠 Orçamento expirando, 🟣 Pedido sem OCC Polling a cada 60 segundos [NEW] artifacts/materion/src/pages/orcamentos.tsx Lista de orçamentos com status, valor, validade Upload de PDF com preview Botão "Gerar OCC" para orçamentos aprovados Comparativo de orçamentos [NEW] artifacts/materion/src/pages/pedidos-fabrica.tsx Lista e formulário de pedidos da fábrica Status tracking com OCCs vinculadas [NEW] artifacts/materion/src/pages/almoxarifado.tsx Lista de setores com saldo de materiais Movimentação de estoque (entradas, saídas, transferências, ajustes) [NEW] artifacts/materion/src/pages/configuracoes.tsx Tela de usuários (somente Admin) CRUD de usuários com perfis Ordem de Execução 1. Schema DB (novos campos + novas tabelas) → db:push 2. Backend Auth (login + middleware JWT) 3. Backend: rotas de multi-fornecedor, almoxarifado, movimentação, orçamentos, pedidos fábrica 4. Backend: dashboard enriquecido com todos os alertas + flag atrasada nas OCCs 5. Frontend: Login page + Auth context + ProtectedRoute 6. Frontend: Layout atualizado (novos nav items + bell + badge alertas) 7. Frontend: Dashboard com 5 cards de alerta 8. Frontend: Materiais com CODv2 + multi-fornecedor 9. Frontend: Almoxarifado + Movimentação 10. Frontend: Orçamentos com PDF upload 11. Frontend: Pedidos da Fábrica 12. Frontend: Configurações (usuários Admin) Open Questions IMPORTANT Supabase credentials: A documentação menciona Supabase Storage para PDFs de orçamentos. O .env atual tem as credenciais configuradas? Se não, o upload de PDF ficará pendente para quando você tiver as credenciais. NOTE Login Admin: As credenciais iniciais serão Henrique / 777x333 conforme documentação. O seed será atualizado para criar este usuário com bcrypt. NOTE Migração do campo codigo → codv2: O campo codigo no banco já existe. Vou manter o nome físico da coluna (codigo) mas renomear na UI para "CODv2" para evitar migração destrutiva. Se você preferir renomear a coluna no banco, avise. Verification Plan Automated npm run db:push para aplicar schema npm run dev para validar build Manual Login com Henrique/777x333 Criar orçamento + upload PDF + gerar OCC Criar pedido da fábrica + vincular OCC Registrar movimentação de estoque Dashboard com todos os 5 tipos de alerta Verificar badge de atraso em OCC com data passada
+Prompt de execução pronto. Aqui está o resumo do que aconteceu e o que fazer agora:
+________________________________________
+O que o Antigravity fez antes dos tokens acabarem:
+•	Fez o plano completo de implementação (bem detalhado, está correto)
+•	Identificou exatamente o que falta
+•	Mas não executou nada — só planejou
+O que o prompt v4.3 manda fazer (sem planejar, só executar):
+Passo	O que faz
+1 — Schema	Adiciona colunas faltando + cria 6 novas tabelas + db:push
+2 — Backend	Flag atrasada nas OCCs, dashboard com 5 alertas, 8 rotas novas
+3 — Frontend	4 páginas novas (Orçamentos, Pedidos, Almoxarifado, Movimentação) + fixes nas existentes
+4 — PDF	PDFKit no servidor para exportar OCC
+5 — Seed	Garante usuário Admin + dados de exemplo nas novas tabelas
+Como usar quando tiver tokens: Cole o MATERION_Execute_v4.3.md direto no Antigravity com a instrução "Execute everything in this file without planning or asking questions."
+Materion execute v4.3
+Documento · MD 
+Baixar
+Você disse: Claude nessa última documentação eu preciso que você melhore ela em todos os aspectos possíveis e na área de configurações no perfil de ADM preciso que quando …
+E inclua também uma parte chamada "portal de suprimentos" onde eu crio a OCC e o sistema disponibiliza um link para qualquer um acessar, mas só vai poder acessar e nessa parte vou colocar os itens que eu quero, no valor que eu quiser e pode ser editado, os impostos como IPI entre outros impostos, formas de pagamento em DDL, prazo de entrega, frete, aí no canto esquerdo fica meus dados da minha empresa que eu vou colocar na configurações para os dados dela aparecer em cotações, orçamentos pedidos, etc. A pessoa com o link pode mudar os impostos, valores dos materiais, dizer se tem ou não o material do pedido, mudar prazo de entrega entre outras coisas, sugira mais coisas que façam sentido para essa parte e melhore tudo, e a pessoa com link pode confirmar pedido ou mandar para minha análise, aí se o meu fornecedor confirmar pedido vai aparecer para mim que meu pedido está confirmado pelo fornecedor e o pedido vai para o status de pedidos aprovado pelo fornecedor, antes de eu mandar o link para o fornecedor vou mandar para minha diretoria para eles aprovarem, após isso vou mandar para o fornecedor e após isso vai para o processo de sempre. E melhore toda essa parte e me dê sugestões para essa parte, lembrando que as pessoas com o link são vão ter acesso a essa parte e somente e vão poder fazer alteração, confirmações e mandar para análise para eu analisar ou confirmar e bote um campo de observações de comprado (eu) e observações para o meu fornecedor
+pode continuar, mas aí eu quero que quando eu criar uma OCC e gerar o link para o fornecedor eu quero poder selecionar o fonrcedo para aquela OCC que estou criando e é criado um dashborad para aquele fornecedor com todas as OCC já criadas, histórico de preço daquele cliente, análises, observações, abrir OCC antigas em um campo separado no dashborad, OCC em aberto. e etc e somente eu tenho acesso a todas as dashborad enquanto meu fornecedor só tem acesso aquela OCC especifica e ao dashborad dele, depois eu quero virar um usuário e senha para cada fornecedor poder acessar somente o seu dashborad e para ele ver o dashborad dele ele tem que fazer login com email e senha, e todo os dados de usuários, OCC e etc tem que subir tudo para o supabase para ficar salvo na nuvem automaticamente, qualquer dúvida é só perguntar
+Q: O login do fornecedor no dashboard dele — como você quer que funcione? A: o fornecedor pode criar o usuário com o email/CNPJ e uma senha e se possível gostaria de estudar a possibilidade de quando eu criar a OCC ser enviado automaticamente para o fornecedor selecionado na OCC tanto pelo Gmail tanto pelo wpp, daria para gente fazer uma automação no n8n que faz isso 
+Q: No dashboard do fornecedor, o que ele pode VER além das OCCs dele? A: ele pode ver apenas as OCCs em abertas, mas eu tenho acesso a tudo e posso liberar para o fornecedor verificar esses dados clicando em chaves no meu dashboard que liberam certas partes para o fornecedor ver e ver somente o que está vinculado a ele 
+Q: Quando você cria uma OCC e seleciona o fornecedor, como quer gerar o acesso dele? A: o fornecedor pode fazer login quando quiser no dashborad dele e ter acesso as OCCs em aberto, as concluídas e as em análise
+
+Q: A automação n8n para notificar o fornecedor: quer que eu já inclua os webhooks e endpoints no MATERION para o n8n chamar, ou deixamos para depois? A: Sim — n8n chama a API do MATERION via webhook e dispara Gmail + WhatsApp
+Q: As 'chaves' que você controla no seu dashboard para liberar dados ao fornecedor — como quer que funcionem? A: Chaves por módulo + por OCC (controle total granular)
+
+quero também que quando eu criar uma OCC e selecionar o fornecedor seja enviado por email ou pelo wpp o link para o fornecedor, tem como fazer isso ? sei lá usando uma automação no n8n e fazendo integração com o sistema talvez e quero também que quando eu atualizar o estoque/alxarifado de para eu colocar uma opção de deduzir itens a cada dia, tipo a cada 7 dias ou toda segunda remover 100mts de um material específico, aí junto teria os avisos para avisar o controle de estoque e no cadastro/atualização dos itens/almoxarifado/estoque eu pudesse colocar o aviso para quando tal item chegasse em uma determinada quantidade emitir um aviso no dashborad principal na parte de baixo e só sumiria se eu clicar no x para remover ou atualizasse o estoque. e também quero que no dashborad tenha gráfico de gastos, previsões futuras, quando eu fizesse as OCC colocar os prazos e datas de pagamento desse para eu colocar o dia de pagamento de cada boleto e quanto venceria e teria um gráfico e um calendário de projeções de gastos e tals, e avisos de consumos e alertas do tipo "se continuar nesse ritmo comprando esse material nessa quantidade até final do ano você vai gastar tanto" e etc. pode continuar, mas aí eu quero que quando eu criar uma OCC e gerar o link para o fornecedor eu quero poder selecionar o fonrcedo para aquela OCC que estou criando e é criado um dashborad para aquele fornecedor com todas as OCC já criadas, histórico de preço daquele cliente, análises, observações, abrir OCC antigas em um campo separado no dashborad, OCC em aberto. e etc e somente eu tenho acesso a todas as dashborad enquanto meu fornecedor só tem acesso aquela OCC especifica e ao dashborad dele, depois eu quero virar um usuário e senha para cada fornecedor poder acessar somente o seu dashborad e para ele ver o dashborad dele ele tem que fazer login com email e senha, e todo os dados de usuários, OCC e etc tem que subir tudo para o supabase para ficar salvo na nuvem automaticamente, qualquer dúvida é só perguntar
+O que está no v6.0
+🏗️ Arquitetura — 3 portais, 1 banco Supabase
+Portal	Rota	Quem acessa
+ERP Principal	/app/*	Henrique + equipe interna (JWT interno)
+Dashboard do Fornecedor	/fornecedor/*	Fornecedor com email+CNPJ+senha (JWT separado)
+Portal de Cotação	/portal/:token	Qualquer um com o link (sem login)
+👤 Sistema de fornecedor com login próprio
+•	Fornecedor se cadastra com email + CNPJ + senha
+•	CNPJ é validado contra o cadastro — só entra quem você já tem no sistema
+•	Você vê no painel de cada fornecedor se ele já tem conta registrada
+•	Você pode pré-criar a conta do fornecedor e mandar as credenciais via n8n
+🔑 Chaves de permissão granular (por módulo + por OCC)
+•	Você controla exatamente o que cada fornecedor vê
+•	Chaves por módulo: histórico de preços, análises de volume, OCCs concluídas, etc.
+•	Chaves por OCC individual: libera/bloqueia cada OCC específica
+•	Tudo salva no Supabase em tempo real
+🤖 Integração n8n (webhooks prontos)
+•	OCC criada → n8n dispara Gmail + WhatsApp para o fornecedor
+•	Portal enviado → notificação com link e prazo
+•	Fornecedor confirma → notificação para você revisar
+•	Todos os disparos ficam logados na tabela webhook_log
+📦 Consumo programado de estoque
+•	Regras de dedução automática: diário, semanal, quinzenal, mensal, dia específico da semana
+•	Ex: "toda segunda-feira remover 100m do cabo EL-001"
+•	Gera movimentação automática com registro
+🔔 Alertas customizados de estoque
+•	Você define: "quando EL-001 chegar em 50m, mostrar aviso no dashboard"
+•	Aparece no dashboard com [X] para dispensar
+•	Reaparece automaticamente se o estoque cair de novo
+📊 Dashboard financeiro completo
+•	Gráfico de gastos dos últimos 6 meses
+•	Calendário de pagamentos com boletos e vencimentos por OCC
+•	"Se continuar neste ritmo" — previsão anual por material
+•	Alertas de vencimento dos próximos 7 dias
+•	Página /financeiro completa com calendário interativo
+📦 O que você tem agora
+1. MATERION_DOC_MASTER_v6.html — 144KB · 1.813 linhas
+Documentação HTML com design dark profissional. 39 seções cobrindo:
+•	Visão geral + arquitetura + stack tecnológica
+•	Deploy completo no VPS Hostinger (Nginx + PM2 + Certbot)
+•	As 28 tabelas do banco com finalidade e campos chave
+•	Auth interna JWT + Auth fornecedor (sistema separado)
+•	RBAC com matriz de permissões completa
+•	Todos os 10 módulos do ERP documentados em detalhe
+•	Portal de Suprimentos passo a passo (9 status, layout público, token)
+•	Dashboard do Fornecedor com sistema de permissões granulares
+•	API REST completa — todas as rotas com métodos e parâmetros
+•	Regras de negócio, validações e limites
+•	Design system com paleta, padrões de componente e formatadores
+•	Variáveis de ambiente com instruções de onde obter cada uma
+•	Seed data + Glossário + Roadmap
+2. MATERION_SQL_v6.sql — 54KB · 1.040 linhas
+SQL completo e idempotente para o Supabase com 28 tabelas, enums, índices, triggers automáticos, RLS e dados iniciais dos 5 setores.
+3. MATERION_N8N_Workflow_v6.json — 45KB · 806 linhas
+Workflow n8n completo com 7 webhooks, emails HTML profissionais, mensagens WhatsApp formatadas via Z-API, validação de secret, confirmação de volta para o MATERION e instruções de setup embutidas no JSON.
+________________________________________
+🚀 Ordem de execução
+1.	Supabase → SQL Editor → cole o .sql → Run → crie os 2 buckets
+2.	n8n → Import Workflow → importe o .json → configure credenciais Gmail e Z-API
+3.	Antigravity → cole o prompt MATERION_Execute_v6.0.md com as credenciais do Supabase preenchidas → npm run db:seed
+4.	VPS Hostinger → follow o passo a passo da Seção 04 da documentação
+✅ Status de tudo que foi criado
+SQL — 33 tabelas, completo
+•	Todas as 33 tabelas criadas (28 de negócio + 5 de portal)
+•	56 verificações IF EXISTS — seguro na primeira execução E para re-execução
+•	Triggers automáticos: updated_at, subtotal, total OCC, total orçamento
+•	RLS ativo em todas as tabelas
+•	Índices de performance criados
+•	Dados iniciais: 5 setores padrão + empresa_config
+n8n — 34 nodes, completo
+•	7 webhooks de entrada
+•	7 emails HTML profissionais (Gmail)
+•	5 mensagens WhatsApp (Z-API)
+•	3 confirmações de volta para o MATERION
+•	Validação de secret em todo disparo
+•	Instruções de setup embutidas no JSON
+Documentação — 39 seções, completo
+•	39 tabelas HTML com dados
+•	10 blocos de código
+•	6 callouts de atenção
+•	Cobre: arquitetura, banco, auth, RBAC, todos os módulos, API REST completa, regras, limites, design system, variáveis de ambiente, seed, glossário, roadmap
+________________________________________
+📋 Seus 4 arquivos finais
+Arquivo	Uso
+MATERION_SQL_v6.sql	Colar no Supabase SQL Editor e rodar
+MATERION_N8N_Workflow_v6.json	Importar no n8n
+MATERION_DOC_MASTER_v6.html	Documentação completa do projeto
+MATERION_Execute_v6.0.md	Prompt para o Antigravity construir o sistema
+Não está faltando nada. Você pode começar pelo Supabase agora.
+You are working on an ERP documentation called MATERION. The entire final documentation must remain in Portuguese (pt-BR), even though I am giving you this prompt in English.
+Your task is to improve and expand the existing documentation by adding a complete, clear, and professional section about the OCC workflow between supplier and client, specifically for the supplier dashboard and OCC management.
+Do not rewrite the whole documentation from scratch unless strictly necessary. Integrate the new content naturally into the existing structure, matching the current tone, technical level, and visual style of the documentation.
+I want you to add and document the following features in detail:
+1.	OCC creation and supplier dashboard fields
+2.	When creating an OCC, include:
+•	delivery deadline
+•	number of installments / billing installments
+•	who is responsible for freight
+3.	The supplier must be able to propose changes to the material when the quoted item is not available.
+4.	Below that change, add a clear observation/note field, for example:
+•	“The quoted material is not available; we only have the red version.”
+•	“The blue version is no longer available.”
+5.	The supplier must also be able to propose freight changes.
+6.	If I set freight as supplier delivery, but the supplier wants to ship by mail/courier or wants me to pay for freight, they must be able to request a change.
+7.	Any change proposed by the supplier must go to review/analysis before being applied.
+8.	Review and approval flow
+9.	When the supplier proposes a change, I must receive a notification or alert asking me to review it.
+10.	I must have the following actions available:
+•	cancel proposal
+•	send for new analysis
+•	approve analysis
+11.	The supplier must also be able to:
+•	accept the order
+•	reject the order
+12.	Clearly document the status transitions and who can perform each action.
+13.	Pending orders dashboard
+14.	After approval, the OCC must move to a “pending orders” area.
+15.	In this area, the supplier can update the delivery status of the order.
+16.	Examples of delivery statuses:
+•	in production
+•	ready for pickup
+•	shipped
+•	out for delivery
+•	delivered
+17.	If the supplier selects “ready for pickup,” both sides must see the update immediately.
+18.	The status must synchronize for both supplier and client.
+19.	Delivery confirmation flow
+20.	The supplier can click a “delivery confirmed” button.
+21.	When this happens, I must receive a visible alert saying delivery was confirmed.
+22.	Delivery is only considered fully confirmed when both sides confirm it:
+•	supplier confirmation
+•	client confirmation
+23.	Once both confirmations happen, the order must move to a “delivered and invoiced” area.
+24.	Billing and fiscal documents
+25.	In the delivered/invoiced area, the supplier must be able to:
+•	upload boleto
+•	upload DANFE
+•	attach fiscal documents to the specific OCC
+•	group multiple OCCs into the same invoice when applicable
+26.	Document the logic for linking multiple OCCs to one fiscal note.
+27.	Documentation quality requirements
+28.	Write everything in Portuguese (pt-BR) in the final output.
+29.	Use clear ERP/business terminology.
+30.	Keep the language professional, organized, and consistent with the rest of the documentation.
+31.	Add this content as an extension of the existing OCC / supplier dashboard / portal section, not as a disconnected topic.
+32.	If needed, improve the flow, status names, and labels so the process feels coherent and implementation-ready.
+33.	Include practical UI/UX behavior, permission logic, notification behavior, and status synchronization between supplier and client.
+34.	Make the description detailed enough so a developer could implement the feature directly from the documentation.
+Please return only the improved documentation text in Portuguese, ready to be inserted into the master document.
+You are working on the MATERION ERP documentation. The entire final output must remain in Portuguese (pt-BR), even though this prompt is written in English. Your task is to improve and expand the existing “factory workers request system” section already present in the documentation. Do not rewrite the entire document. Integrate the new content naturally into the current architecture, database, dashboard, RBAC, and workflow sections. The goal is to create a complete internal request/order workflow where factory workers can create material requests through their own accounts using desktop or mobile devices. The final documentation must be implementation-ready, highly detailed, and visually/structurally consistent with the rest of the ERP documentation. Add and improve the following features: 1. User creation and permissions system - The Admin must be able to create employee accounts for factory workers. - Each worker can log in using their own credentials. - The Admin can assign permissions controlling what requests/orders the worker can access. - By default: - workers can only see requests created by themselves. - The Admin can optionally allow: - viewing all requests from their sector - viewing all requests from the entire factory - Permissions must be granular and role-based. 2. Factory order/request creation Workers must be able to create an internal request/order containing: - request description - requested material/product - quantity - maximum required delivery date - urgency level - current stock available in the factory - additional observations/comments - attachments if necessary The request creation UI must be: - interactive - modern - intuitive - mobile-friendly - optimized for factory workers 3. Request status workflow The system must support a complete request workflow with statuses such as: - pending review - under analysis - approved - partially approved - purchased - denied - canceled - completed Document who can change each status and under which conditions. 4. Request cancellation and history - Workers must be able to cancel their own requests. - Admins can also cancel requests. - Canceled requests must remain stored in history. - The history must show: - who canceled - date and time - reason for cancellation - Audit logs and timelines must remain immutable. 5. Factory requests dashboard (Admin view) The Admin dashboard must display: - all requests from the factory - separated by sectors - filters by: - urgency - status - employee - sector - creation date - delivery deadline - visual indicators for urgent or overdue requests - creation date and time - employee name - sector name - current request status When opening a request, the Admin must have a complete overview including: - full request details - request timeline/history - attached files - stock information - urgency level - employee observations The Admin must be able to: - approve request - deny request - mark as purchased - set as under analysis - send counter proposal - request more information - partially approve request 6. Counter proposal system The Admin must be able to send counter proposals to factory workers. Examples: - suggest alternative material - suggest smaller quantity - suggest different delivery date - ask if similar material can be used Workers must receive notifications and be able to: - accept counter proposal - reject counter proposal - send additional observations Document the complete workflow and status transitions. 7. Employee dashboard Workers must have a dedicated dashboard showing: - requests created by themselves - current statuses - notifications - delivery deadlines - request history - canceled requests - approved requests - denied requests If the Admin allows broader visibility, the employee may also view: - requests from their sector - requests from the entire factory 8. Notifications and real-time synchronization Document notification behavior for: - new request created - request approved - request denied - counter proposal received - request canceled - request purchased - overdue requests Statuses and updates must synchronize in real time between Admin and employees. 9. Database and Supabase structure Update the Supabase/PostgreSQL schema documentation and include all new tables, relationships, and fields necessary for this module. Include tables such as: - factory_requests - factory_request_items - factory_request_history - factory_request_permissions - factory_request_attachments - factory_request_notifications - factory_request_counter_proposals Document: - primary keys - foreign keys - indexes - enums - relationships - audit logs - immutable history rules - RBAC permissions - triggers - automatic timestamps - notification logic 10. UI/UX and architecture requirements The documentation must describe: - responsive UI behavior - desktop and mobile support - dashboard organization - cards, tables, filters, and timelines - visual priority indicators - interactive status tracking - clean ERP-style interface - intuitive navigation for factory workers 11. Technical consistency Keep the same style, technical depth, formatting quality, and architecture standards already used in the MATERION documentation. The final result must feel like a native part of the existing ERP documentation and detailed enough for developers to implement directly from the document. Return only the improved documentation text in Portuguese, ready to be inserted into the master documentation.
+Na parte do rvac - controle de acesso por perfil O comprador pode aprovar OCC, tem acesso total a consumo programado, movimentação, pedidos fábrica, almoxarifado E faça a parte do fornecedor é quase como a do funcionário/produção nos já conversamos sobre tudo o que o fornecedor pode ter acesso, modificar e visualizar então mantenha e melhore
+ 
+You are working on the MATERION ERP documentation. The entire final output must remain in Portuguese (pt-BR), even though this prompt is written in English. Your task is to expand and redesign the complete internal purchasing workflow between Factory → Buyer → Supplier, creating a professional procurement and quotation management system fully integrated into the ERP. Do not rewrite the entire documentation. Integrate this naturally into the existing architecture, supplier portal, OCC system, purchasing flow, dashboards, Supabase schema, and notification systems. The final documentation must be highly detailed, implementation-ready, scalable, and visually consistent with the rest of the ERP. MAIN GOAL: Create a complete purchasing ecosystem where: - the factory creates internal material requests, - the buyer analyzes and distributes requests, - suppliers receive quotation requests, - suppliers send quotations and attachments, - approvals happen on both sides, - orders move through production/delivery workflow, - completed purchases generate historical price tracking and invoice records. 1. Internal Factory Request Flow The workflow starts when the factory creates an internal material request. Factory employees must be able to: - create requests - define urgency - define deadline - describe materials - define quantities - attach files - cancel requests if needed The Buyer/Admin dashboard must receive all factory requests. 2. Buyer Procurement Dashboard The Buyer dashboard must become the central procurement hub. The Buyer must be able to: - review factory requests - approve or reject requests - split one request between multiple suppliers - assign specific items to different suppliers - edit quantities before sending - adjust delivery expectations - merge similar requests - convert requests into quotation requests - create supplier quotation batches Example: Factory request contains: - steel - screws - paint The Buyer can: - send steel to Supplier A - send screws to Supplier B - send paint to Supplier C The system must support: - partial assignment - multiple supplier quotations - quotation comparison - supplier selection logic 3. Supplier Portal / Supplier Dashboard Develop a complete supplier portal/dashboard. Each supplier must ONLY have access to: - their own requests - their own quotations - their own pricing history - their own order history - their own invoices/documents - their own communication logs Suppliers must NEVER see: - other suppliers - other quotations - internal factory data - unrelated purchase requests The supplier dashboard must include: - pending quotations - approved orders - order progress tracking - invoice uploads - pricing history - previous purchases - notification center 4. Supplier Quotation Workflow When the Buyer sends a quotation request: - the supplier receives: - dashboard notification - email notification - optional WhatsApp notification The supplier must be able to: - confirm material availability - reject unavailable items - define unit price - define taxes - define freight cost - define freight type - define estimated delivery time - attach quotation files/PDFs - send quotation back for Buyer analysis The quotation then returns to the Buyer dashboard for review. 5. Buyer Review and Approval The Buyer must have a quotation analysis screen containing: - supplier comparison - prices - taxes - freight - lead times - attached quotations - previous purchase history - historical prices - supplier performance indicators The Buyer can: - approve quotation - reject quotation - request changes - negotiate values - partially approve - change assigned quantities - redirect items to another supplier After Buyer approval: - the supplier receives a notification - the order status becomes: - Approved by Buyer 6. Double Approval Workflow After Buyer approval: - the supplier must also confirm acceptance. Only after BOTH approvals: - Buyer approval - Supplier approval The order moves into: - Order Progress / Fulfillment stage 7. Order Progress Tracking The supplier must update order progress statuses such as: - quotation approved - awaiting production - in production - material separation - invoiced - ready for pickup - shipped - out for delivery - delivered The Buyer must see all updates in real time. The Buyer must ALSO be able to manually update statuses even if the supplier did not update them. 8. Delivery Confirmation Workflow The supplier can confirm delivery. When supplier confirms delivery: - Buyer receives notification asking for validation. The Buyer can: - confirm delivery success - report problems - partially confirm - reject delivery confirmation Once confirmed: - the order moves to: - Completed Orders 9. Billing and Fiscal Documents The supplier must be able to upload: - boleto - invoice - NF-e - DANFE - transport documents - additional fiscal attachments Documents must remain linked to: - supplier - order - quotation - OCC - factory request 10. Historical Price Tracking System Create a complete historical pricing system. The ERP must track: - previous purchase prices - supplier history - invoice history - price fluctuations - last purchase values - average pricing - lead times - supplier performance The Buyer mentioned that there will be a migration/import period where: - historical invoices - previous purchases - supplier data - materials - fiscal documents will be manually added into the ERP. Create documentation for: - historical data import - supplier onboarding - material registration - invoice attachment process - historical normalization logic 11. Notifications System Document a complete notification architecture for: - new request - quotation received - quotation approved - quotation rejected - supplier approval pending - delivery confirmation - overdue orders - invoice uploaded - status updates Support: - in-app notifications - email notifications - optional WhatsApp notifications 12. Supabase / Database Architecture Update the database architecture documentation. Add all required tables, including examples such as: - suppliers - supplier_users - supplier_quotations - supplier_quotation_items - supplier_order_progress - supplier_price_history - supplier_notifications - supplier_documents - purchase_requests - purchase_request_items - purchase_assignments - procurement_batches - invoice_history - supplier_performance_metrics Document: - foreign keys - RBAC permissions - supplier isolation rules - audit logs - immutable history - triggers - indexes - status enums - realtime subscriptions - notification triggers - approval workflow logic 13. UI/UX Requirements The system must feel: - premium - modern - intuitive - industrial ERP-grade - visually organized - responsive on desktop and mobile The dashboards must include: - tables - kanban/status flows - timelines - cards - smart filters - search - urgency highlights - delivery alerts - interactive status tracking 14. Technical and Scalability Requirements The architecture must support: - multiple factories - multiple suppliers - large quotation volumes - realtime updates - scalable procurement workflows - future integrations - ERP modular expansion The final result must feel like a complete enterprise procurement and supplier management ecosystem, not a simple order/request system. Return only the improved documentation text in Portuguese, ready to be inserted into the ERP master documentation.
+Quero que você continue o projeto, e leia toda nova conversa por completo para não deixar absolutamente nada de fora da documentação isso é extremamente importante, é de extrema importância que você não deixe nem se quer o mínimo detalhe do que eu te pedi de fora da documentação, defina isso nas sua diretriz, não deixe escapar nada da documentação, não perca nenhum detalhe que eu te pedi, melhore absolutamente tudo o que eu te pedi e deixe tudo mil vezes melhor
+Eu não quero uma seção perfeita e complexa eu quero que a documentação por completo seja perfeita e complexa todas as seções, todas as áreas, ABSOLUTAMENTE TUDO TEM QUE TER O MAXIMO DE DETALHE, eu sei q eu já cancelei sua resposta um monte de vezes, mas você deve pegar todas as respostas que já te enviei e implementar tudo na documentação e melhorar tudo 1000x, e tudo que você já pensou antes você deve ir e fazer um milhão de vezes melhor eu quero absolutamente tudo o que eu sugeri e tudo o que você sugeriu nessa documentação, não quero que nenhum mínimo detalhe se perca
