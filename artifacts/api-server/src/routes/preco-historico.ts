@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, precoHistoricoTable, materiaisTable, fornecedoresTable } from "@workspace/db";
-import { eq, desc, and } from "drizzle-orm";
+import { db, precoHistoricoTable, materiaisTable, fornecedoresTable, occsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 
 const router = Router();
@@ -14,6 +14,7 @@ router.get("/", requireAuth, async (req, res): Promise<void> => {
     fornecedor_id: precoHistoricoTable.fornecedor_id,
     fornecedor_nome: fornecedoresTable.razao_social,
     occ_id: precoHistoricoTable.occ_id,
+    occ_numero: occsTable.numero,
     preco: precoHistoricoTable.preco,
     quantidade: precoHistoricoTable.quantidade,
     variacao: precoHistoricoTable.variacao,
@@ -22,6 +23,7 @@ router.get("/", requireAuth, async (req, res): Promise<void> => {
   }).from(precoHistoricoTable)
     .leftJoin(materiaisTable, eq(precoHistoricoTable.material_id, materiaisTable.id))
     .leftJoin(fornecedoresTable, eq(precoHistoricoTable.fornecedor_id, fornecedoresTable.id))
+    .leftJoin(occsTable, eq(precoHistoricoTable.occ_id, occsTable.id))
     .$dynamic();
 
   const rows = await q.orderBy(desc(precoHistoricoTable.created_at)).limit(500);

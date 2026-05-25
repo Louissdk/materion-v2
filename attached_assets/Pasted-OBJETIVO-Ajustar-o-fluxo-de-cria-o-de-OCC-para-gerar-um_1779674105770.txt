@@ -1,0 +1,155 @@
+OBJETIVO
+Ajustar o fluxo de criação de OCC para gerar um documento igual ao layout corporativo anexado, com preenchimento automático dos campos corretos, itens dinâmicos e exportação para PDF.
+
+ESCOPO EXATO
+Trabalhe somente na funcionalidade de OCC:
+- tela de criação/edição da OCC
+- pré-visualização
+- preenchimento automático dos dados
+- tabela dinâmica de itens
+- cálculo de totais
+- geração/exportação de PDF
+- integração com banco de dados já existente
+
+NÃO refaça o sistema inteiro.
+NÃO altere módulos que não sejam necessários.
+NÃO remova funcionalidades já prontas.
+
+REQUISITOS DA OCC
+
+1. CABEÇALHO
+A OCC deve ter:
+- título “ORDEM DE COMPRA / PEDIDO”
+- subtítulo “Documento para cotação e aquisição de materiais/serviços”
+- número automático da OCC
+- data automática de criação
+
+2. DADOS DO COMPRADOR
+Preencher automaticamente com dados do sistema:
+- nome
+- empresa/razão social
+- CNPJ
+- inscrição estadual
+- endereço
+- cidade/UF
+- CEP
+- telefone/WhatsApp
+- e-mail
+- função
+
+3. DADOS DO FORNECEDOR
+Preencher automaticamente com os dados do fornecedor selecionado:
+- nome/razão social
+- tipo de fornecedor
+- CNPJ
+- inscrição estadual
+- endereço
+- cidade/UF
+- CEP
+- telefone/WhatsApp
+- e-mail
+- nome do vendedor
+
+4. CAMPOS OPERACIONAIS
+Adicionar campos editáveis:
+- condição de pagamento
+- prazo de entrega
+- frete
+- validade da proposta
+- observações
+
+5. TABELA DE ITENS
+A tabela deve ser dinâmica e crescer conforme a quantidade de itens.
+Cada item deve conter:
+- item
+- código
+- descrição do produto/serviço
+- marca
+- unidade
+- quantidade
+- valor unitário
+- valor total
+- tipo de fornecedor
+
+Regras:
+- se houver mais itens, adicionar linhas automaticamente
+- calcular valor total por linha
+- calcular subtotal automaticamente
+- calcular desconto, frete e outras despesas
+- calcular valor final automaticamente
+
+6. PREENCHIMENTO AUTOMÁTICO
+Ao selecionar um item já cadastrado:
+- buscar dados do material no banco
+- preencher descrição
+- trazer código
+- trazer marca
+- trazer unidade
+- trazer último valor salvo, se existir
+- trazer histórico de preço, se existir
+
+7. LAYOUT
+A visualização e o PDF devem manter o estilo corporativo:
+- cabeçalho azul escuro
+- blocos bem divididos
+- visual limpo e profissional
+- proporção A4
+- campos bem alinhados
+- tabela legível
+- pronto para impressão
+
+8. PDF
+Gerar PDF final da OCC com os dados corretos do sistema.
+O PDF deve:
+- refletir o layout da tela
+- respeitar A4
+- manter organização visual
+- permitir download
+- permitir impressão
+- conter todos os dados preenchidos
+
+9. INTEGRAÇÃO COM BANCO
+Usar as tabelas já existentes ou criar apenas o necessário para suportar:
+- occ
+- occ_items
+- suppliers
+- materials
+- material_price_history
+- company_settings ou equivalente
+- buyers ou equivalente
+
+Se já existirem tabelas parecidas, reutilize-as em vez de criar duplicadas.
+
+10. EXPERIÊNCIA DE USO
+Na tela de OCC:
+- permitir adicionar/remover itens
+- permitir editar quantidade e preço manualmente
+- atualizar totais em tempo real
+- mostrar pré-visualização antes de salvar
+- salvar rascunho
+- gerar número da OCC automaticamente
+
+IMPLEMENTAÇÃO TÉCNICA
+- Preserve a arquitetura atual do projeto.
+- Identifique os componentes já existentes da OCC e altere somente os necessários.
+- Separe a lógica em serviços reutilizáveis.
+- Crie funções claras para:
+  - carregar dados do comprador
+  - carregar fornecedor
+  - carregar material
+  - calcular totais
+  - gerar PDF
+- Se houver React, use componentes organizados e reutilizáveis.
+- Se houver backend, centralize a geração do PDF nele ou em um serviço específico.
+- Garanta compatibilidade com o que já existe no projeto.
+
+ENTREGA ESPERADA
+Quero a OCC funcionando assim:
+- escolho fornecedor
+- escolho ou adiciono itens
+- o sistema puxa os dados corretos automaticamente
+- a tabela se ajusta sozinha
+- os valores são calculados
+- gero o PDF final da OCC com layout profissional
+
+Antes de alterar arquivos, localize exatamente onde está a criação da OCC e explique brevemente quais arquivos serão modificados. Depois implemente a solução completa.
